@@ -1,0 +1,80 @@
+name: Publish selected SDD4CD site
+run-name: Publish SDD4CD (${{ inputs.request_id || 'manual' }})
+on:
+  workflow_dispatch:
+    inputs:
+      source_folder:
+        description: Repository-relative site folder (only this folder is published)
+        required: true
+        default: sdd4cd_proposal_deck
+        type: string
+      entry_file:
+        description: HTML entry filename in that folder
+        required: true
+        default: sdd4cd_proposal_deck.html
+        type: string
+      request_id:
+        description: Optional deployment tracking ID (leave blank for manual runs)
+        required: false
+        default: ''
+        type: string
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare selected site
+        env:
+          SOURCE_FOLDER: ${{ inputs.source_folder }}
+          ENTRY_FILE: ${{ inputs.entry_file }}
+        run: |
+          python3 - <<'PYTHON'
+          import os
+          import shutil
+          from pathlib import Path
+          root = Path(os.environ['GITHUB_WORKSPACE']).resolve()
+          raw = Path(os.environ['SOURCE_FOLDER'])
+          entry = Path(os.environ['ENTRY_FILE'])
+          if raw.is_absolute() or not raw.parts or any(p in ('..', '.git', '.github') for p in raw.parts):
+              raise SystemExit('Select a repository-relative site subfolder.')
+          src = root
+          for part in raw.parts:
+              src = src / part
+              if src.is_symlink():
+                  raise SystemExit('Site path must not contain symlinks.')
+          src = src.resolve(strict=True)
+          if src == root or root not in src.parents or not src.is_dir():
+              raise SystemExit('Invalid site folder.')
+          if len(entry.parts) != 1 or entry.suffix.lower() != '.html' or not (src / entry).is_file():
+              raise SystemExit('Entry must be an existing HTML filename in the site folder.')
+          if any(p.is_symlink() for p in src.rglob('*')):
+              raise SystemExit('Symlinks are not allowed in the site folder.')
+          dst = Path(os.environ['RUNNER_TEMP']) / 'sdd4cd-pages-site'
+          shutil.copytree(src, dst, ignore=shutil.ignore_patterns('.git', '.github'))
+          if entry.name != 'index.html':
+              if (dst / 'index.html').exists():
+                  raise SystemExit('Existing index.html conflicts with the selected entry.')
+              shutil.copyfile(dst / entry, dst / 'index.html')
+          (dst / '.nojekyll').touch()
+          print(f'Prepared only {raw} with {entry.name} as index.html.')
+          PYTHON
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/sdd4cd-pages-site
+      - name: Deploy selected site
+        id: deployment
+        uses: actions/deploy-pages@v4
