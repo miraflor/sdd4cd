@@ -1,0 +1,64 @@
+\section{Expected contributions, limitations and work plan}
+\label{sec:contrib}
+
+\subsection{Expected contributions}
+
+The thesis does not aim at a recommendation to filter. It aims at a conditional guide:
+\begin{itemize}
+\item when the dependence moves only the tests, recalibrate them;
+\item when it moves the graph, and no field part acts on a local part, the local parts may be enough;
+\item when a field part acts on a local part, keep the field parts too; whether that is enough is an open question of the thesis.
+\end{itemize}
+
+Behind the guide are four contributions. (1) A formal separation of the two effects of spatial dependence on a structure learner, a loss of calibration and a change of the graph, for one class of linear Gaussian spatial models (Definition~\ref{def:effects}, Appendix~\ref{app:draft}). (2) The results whose draft calculations are summarised in Table~\ref{tab:status} (Appendix~\ref{app:draft}): the graph is preserved with one spatial strength; it moves with a strength per column; filtering alone restores it when no field part acts on a local part, a condition that is a common-factor restriction column by column (Lemma~\ref{lem:sdm}) and that is sufficient, not necessary; and the joint table is proved to separate the local parts in a stated class, or its limit is stated. (3) A simulation study whose predictions are fixed before the first run, reported at three levels of evidence with Monte Carlo errors. (4) An open implementation, \texttt{sfsl}, and a reproducible application to a fragmented geography.
+
+What the application can show: that the method runs on an archipelago, how much spatial dependence the split removes, and which dependencies survive every check at their own resolution. What it cannot show: that the learned graph is the true one, because the truth is unknown; and reading its edges as supplier and buyer links stays a hypothesis.
+
+\subsection{Limitations}
+
+\begin{itemize}
+\item \textbf{Model class.} The results are for linear Gaussian equations. Counts after $\log(1+\text{count})$ are neither Gaussian nor free of zeros, so the application is read as an approximation.
+\item \textbf{The weights matrix.} $W$ is taken as known. In the application it is a modelling choice: a ferry kilometre counts like a road kilometre, and road quality, schedules and fares are ignored. The radius checks show how much the results depend on it; they do not make it correct.
+\item \textbf{One graph for all sites.} The target is the same graph in every site. Regional differences in the graph are not modelled.
+\item \textbf{Hidden common causes.} Causal sufficiency is assumed inside a site. Unmeasured regional factors that act on several columns are not removed by the decomposition; they are a threat to any reading of the real graph.
+\item \textbf{Aggregation.} Towns are administrative units, and results can change with the unit of aggregation. The aggregation check covers industry and size classes, not the spatial units.
+\item \textbf{Estimated filters.} When a field part acts on the local part of a column, the per-column model of that column is misspecified and its estimate generally settles away from the true strength (Section~\ref{sec:split}); the joint table does not repair an error in a column's own filter.
+\end{itemize}
+
+\subsection{Work done so far}
+
+The work began in August 2026; the defence is in mid-December 2026. As of 1 December 2026:
+\begin{itemize}
+\item \textbf{Data: done.} Establishment counts, geographic codes, population, land area and the road-and-ferry distance matrix are assembled and matched by geographic code.
+\item \textbf{Code: done.} \texttt{net-distance-ph} computes the shortest road-and-ferry distances between towns from OpenStreetMap. \texttt{sfsl} fits the per-column spatial model, checked against PySAL, splits each column, and runs PC and GES on $Y$, $L$ and $\LF$.
+\item \textbf{Proofs: partly done.} RQ1: Proposition~\ref{prop:case1} proved, Example~\ref{ex:case2} computed, Proposition~\ref{prop:calib} to first order. RQ2: Lemma~\ref{lem:sdm}, Proposition~\ref{prop:filter} (i)--(ii) and Example~\ref{ex:case3} proved, Proposition~\ref{prop:filter}(iii) to first order; the argument for the joint table drafted (Appendix~\ref{app:joint}).
+\item \textbf{Simulations: partly done.} The ring example, with the original columns beside the filtered ones (Appendix~\ref{sec:evidence}).
+\end{itemize}
+
+\subsection{Work plan}
+\label{sec:plan}
+
+Table~\ref{tab:plan} places the work between August 2026 and the defence, with the status of each item on 1 December 2026. The predictions of the simulation study are fixed before its first run, and the data year, unit list and transform of the application are fixed before any real graph is looked at.
+
+\begin{table}[ht]
+\centering\small
+\caption{Work plan, August to mid-December 2026, and status on 1 December 2026.}
+\label{tab:plan}
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X l >{\raggedright\arraybackslash}p{4.2cm}@{}}
+\toprule
+ & Work & Months & Status\\
+\midrule
+1 & Literature review; definitions (Appendix~\ref{app:draft}) & Aug--Sep & partly done: relational and network-dependent discovery to complete\\
+2 & Assemble the data: establishment counts, codes, population, land area, distances & Aug--Oct & done\\
+3 & Code: \texttt{net-distance-ph} and \texttt{sfsl} & Aug--Nov & done\\
+4 & Proofs for RQ1 & Sep--Dec & partly done\\
+5 & Proofs for RQ2 & Sep--Dec & partly done\\
+6 & Fix predictions, seeds, replication counts, factor levels and failure rules & Nov & remaining\\
+7 & Simulations: population level, exact filters, estimated filters, comparison methods & Nov--Dec & partly done: ring example\\
+8 & Application: fix year, unit list and transform; per-column models, five graphs, four checks & Dec & remaining; data and code ready\\
+9 & Write the thesis; defence & Nov--Dec & partly done: this proposal; defence in mid-December\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The main risks and their responses are these. If the attempted proposition cannot be proved, the thesis states its limit with a counterexample, and the simulations measure the joint table in the regimes where the proof is open. If the searches on the 145-node joint table do not finish, the restriction used is declared and reported, and the application is run on the aggregated tables of 18 and 36 columns.

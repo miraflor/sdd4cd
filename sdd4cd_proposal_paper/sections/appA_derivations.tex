@@ -1,0 +1,173 @@
+\section{Derivations of the draft calculations}
+\label{app:derivations}
+
+Each derivation alternates one line of explanation with one equation. Symbols are restated where they are used; Appendix~\ref{app:symbols} lists them all. Throughout, $\langle x,z\rangle=\tfrac1n\E[x^{\top}z]$ for two random vectors $x,z\in\mathbb R^n$ with mean zero: the pooled second moment that a learner estimates.
+
+\subsection{Lemma~\ref*{lem:sdm}: the model as a spatial Durbin system}
+\label{app:sdm}
+
+Start from the observed column, which takes a share $\rho_j$ of its neighbours' average and adds its local part.
+\[ y_j=\rho_jWy_j+\ell_j \]
+Insert the equation of the local part: parents' local parts, field parts acting on it, and its own shock.
+\[ y_j=\rho_jWy_j+\sum_{k}\beta_{jk}\,\ell_k+\sum_k\gamma_{jk}\,f_k+\varepsilon_j \]
+Write each local and field part of another column in terms of that column: $\ell_k=y_k-\rho_kWy_k$ and $f_k=\rho_kWy_k$.
+\[ y_j=\rho_jWy_j+\sum_k\beta_{jk}\,y_k-\sum_k\beta_{jk}\rho_k\,Wy_k+\sum_k\gamma_{jk}\rho_k\,Wy_k+\varepsilon_j \]
+Collect the terms in $Wy_k$. This is~\eqref{eq:msdm}.
+\[ y_j=\rho_jWy_j+\sum_k\beta_{jk}\,y_k+\sum_k\underbrace{\rho_k(\gamma_{jk}-\beta_{jk})}_{\theta_{jk}}\,Wy_k+\varepsilon_j \]
+Read backwards, with $\rho_k\neq0$, the same identity gives $\gamma_{jk}$ from $\theta_{jk}$. This proves (i). For (ii), add $\rho_k\beta_{jk}$ to both sides of the identity.
+\[ \theta_{jk}+\rho_k\beta_{jk}=\rho_k\,\gamma_{jk} \]
+So $\theta_{jk}=-\rho_k\beta_{jk}$ holds exactly when $\rho_k\gamma_{jk}=0$: when $\gamma_{jk}=0$, or when $\rho_k=0$. With the convention of Definition~\ref{def:model} that $\gamma_{jk}=0$ when $\rho_k=0$, it holds for all pairs exactly when $\Gamma=0$. This proves (ii).
+
+For (iii), write all columns at once. Column $j$ of $YB^{\top}$ is $\sum_k\beta_{jk}y_k$, and column $j$ of $WY\Theta^{\top}$ is $\sum_k\theta_{jk}Wy_k$.
+\[ Y=WYR+YB^{\top}+WY\Theta^{\top}+E \]
+By (i), $\Theta=(\Gamma-B)R$, so $\Theta^{\top}=R\Gamma^{\top}-RB^{\top}$. Move $YB^{\top}$ to the left.
+\[ Y(I-B^{\top})=WY\bigl[R(I-B^{\top})+R\Gamma^{\top}\bigr]+E \]
+Multiply on the right by $(I-B^{\top})^{-1}$, which exists because $\G$ is acyclic.
+\[ Y=WY\bigl[R+R\Gamma^{\top}(I-B^{\top})^{-1}\bigr]+E(I-B^{\top})^{-1}=WY\,\Pi^{\top}+E^{*} \]
+Row $i$ of $E^{*}$ is $(I-B)^{-1}$ times row $i$ of $E$, so the rows of $E^*$ are independent with covariance $(I-B)^{-1}D(I-B)^{-\top}=\SigG$. If $\Gamma=0$, then $\Pi^{\top}=R$ is diagonal. Conversely, if $\Pi^{\top}-R=R\Gamma^{\top}(I-B^{\top})^{-1}$ is a diagonal matrix $\Delta$ and every $\rho_j\neq0$:
+\[ \Gamma=(I-B)\,\Delta\,R^{-1} \]
+The diagonal of the right side is $\Delta_{jj}/\rho_j$, because $B$ has a zero diagonal. $\Gamma$ has a zero diagonal, so $\Delta=0$ and $\Gamma=0$.
+
+\subsection{Proposition~\ref{prop:case1}: one strength for all columns}
+\label{app:case1}
+
+With $\Gamma=0$, the local parts follow the within-site model alone, so the rows of $L$ are independent.
+\[ L=E(I-B^{\top})^{-1},\qquad \text{row } i \text{ of } L\sim\mathcal N(0,\SigG)\ \text{independently} \]
+With one strength, every column is spread by the same matrix $\Phi=(I-\rho W)^{-1}$, with entries $\phi_{ih}$.
+\[ Y=\Phi L,\qquad y_{i\cdot}=\sum_h \phi_{ih}\,\ell_{h\cdot} \]
+A weighted sum of independent rows has covariance equal to the sum of squared weights times $\SigG$. This is (i).
+\[ \Sigma_i=\Cov(y_{i\cdot})=\Bigl(\sum_h\phi_{ih}^2\Bigr)\SigG=c_i\,\SigG,\qquad c_i=[\Phi\Phi^{\top}]_{ii}=C_{ii} \]
+Average over sites. This is (ii).
+\[ M_Y=\frac1n\sum_i\Sigma_i=\frac{\tr(C)}{n}\,\SigG=\bar c\,\SigG \]
+For any columns $\{j,k\}\cup S$, the inverse of a submatrix of $\bar c\,\SigG$ is the inverse of the submatrix of $\SigG$ divided by $\bar c$, and the factor cancels in~\eqref{eq:pcor}. This is (iii).
+\[ r_{jk\mid S}(M_Y)=\frac{-K_{jk}/\bar c}{\sqrt{(K_{jj}/\bar c)(K_{kk}/\bar c)}}=r_{jk\mid S}(\SigG) \]
+For (iv): the maximised Gaussian log-likelihood of a DAG $\mathcal H$ depends on the covariance only through the residual variance of each column on its parents in $\mathcal H$.
+\[ \ell_{\mathcal H}(\Sigma)=-\frac n2\sum_{j=1}^p\Bigl[\log\sigma^2_{j\mid\pa_{\mathcal H}(j)}(\Sigma)+1+\log2\pi\Bigr] \]
+A residual variance computed from $\bar c\,\Sigma$ is $\bar c$ times the one computed from $\Sigma$.
+\[ \ell_{\mathcal H}(\bar c\,\SigG)=\ell_{\mathcal H}(\SigG)-\frac{np}{2}\log\bar c \]
+The shift is the same for every $\mathcal H$, and the penalty $\tfrac12\log n\,\mathrm{Dim}[\mathcal H]$ does not depend on the covariance. The ranking of graphs by the BIC is therefore unchanged, and so is every comparison that GES makes.
+
+\subsection{When the sample covariance settles at \texorpdfstring{$M_T$}{M\_T}}
+\label{app:lln}
+
+In case 1, the cross-product of two columns is a quadratic form in the local parts, with matrix $Q=\Phi^{\top}\Phi$.
+\[ y_j^{\top}y_k=\ell_j^{\top}Q\,\ell_k,\qquad \E\bigl[y_j^{\top}y_k\bigr]=\tr(Q)\,[\SigG]_{jk}=\tr(C)\,[\SigG]_{jk} \]
+For Gaussian vectors with independent rows, the variance of such a form follows from the fourth moments of the normal distribution, and $\tr(Q^2)=\tr(C^2)$.
+\[ \Var\bigl(y_j^{\top}y_k\bigr)=\tr(C^2)\,\bigl([\SigG]_{jj}[\SigG]_{kk}+[\SigG]_{jk}^2\bigr) \]
+Divide by the mean scale $\tr(C)$. The normalised cross-product settles at $[\SigG]_{jk}$ when the ratio below tends to zero.
+\[ \Var\Bigl(\frac{y_j^{\top}y_k}{\tr(C)}\Bigr)=\frac{\tr(C^2)}{\tr(C)^2}\bigl([\SigG]_{jj}[\SigG]_{kk}+[\SigG]_{jk}^2\bigr)\longrightarrow0 \]
+Under Assumption~\ref{ass:W} the entries of $C$ are bounded and $c_i\ge$ a positive constant, so the ratio is of order $1/n$. The ratio $\tr(C)^2/\tr(C^2)$ is the effective sample size of Proposition~\ref{prop:calib}.
+
+\subsection{Proposition~\ref{prop:calib}: the size of the calibration error}
+\label{app:calib}
+
+Let $r_{jk\mid S}=0$ in $\SigG$. Regress the local parts of $j$ and $k$ on those of $S$ in the population. The residuals have independent rows and, being Gaussian with zero correlation, are independent of each other.
+\[ u_j=\ell_j-\ell_Sb_j,\qquad u_k=\ell_k-\ell_Sb_k,\qquad u_j\ci u_k \]
+Because $Y=\Phi L$ is linear, the same coefficients give the residuals in $Y$.
+\[ y_j-y_Sb_j=\Phi\,u_j,\qquad y_k-y_Sb_k=\Phi\,u_k \]
+To first order, the sample partial correlation is the sample correlation of these residuals; the error from estimating $b_j$ and $b_k$ is of smaller order and is to be bounded.
+\[ \hat r_{jk\mid S}\approx\frac{u_j^{\top}Q\,u_k}{\sqrt{(u_j^{\top}Qu_j)(u_k^{\top}Qu_k)}} \]
+For independent $u_j$ and $u_k$ with independent entries of variances $\sigma^2_{u_j}$ and $\sigma^2_{u_k}$, the numerator has mean zero and variance $\tr(Q^2)\,\sigma_{u_j}^2\sigma_{u_k}^2$, and the denominator is close to $\tr(Q)\,\sigma_{u_j}\sigma_{u_k}$.
+\[ \Var\bigl(\hat r_{jk\mid S}\bigr)\approx\frac{\tr(C^2)}{\tr(C)^2}=\frac1{n_{\mathrm{eff}}} \]
+The eigenvalues $\lambda_1,\dots,\lambda_n$ of $C$ are non-negative. By the Cauchy--Schwarz inequality, the square of their sum is at most $n$ times the sum of their squares.
+\[ \tr(C)^2=\Bigl(\sum_i\lambda_i\Bigr)^2\le n\sum_i\lambda_i^2=n\,\tr(C^2),\qquad\text{so}\quad n_{\mathrm{eff}}\le n \]
+Equality holds only when all eigenvalues are equal, that is, when $C$ is a multiple of the identity.
+With independent rows, $C=I$ and the variance is $1/n$. Fisher's statistic is close to $\sqrt n\,\hat r$ when $\hat r$ is small, so its variance is about $n/n_{\mathrm{eff}}$, the same for every set $S$.
+
+For the BIC, adding one edge $j-k$ changes the score by
+\[ \Delta=-\frac n2\log\bigl(1-\hat r^{\,2}_{jk\mid S}\bigr)-\frac12\log n\;\approx\;\tfrac12\bigl(n\hat r^{\,2}_{jk\mid S}-\log n\bigr), \]
+so an unneeded edge is added when $n\hat r^{\,2}>\log n$. With $n\hat r^{\,2}\approx(n/n_{\mathrm{eff}})\chi^2_1$, $n=900$ and $n/n_{\mathrm{eff}}\approx8.2$, this happens with probability $P(\chi^2_1>0.83)\approx0.36$; with independent rows it is $P(\chi^2_1>6.80)\approx0.009$. The threshold $\log n$ grows with $n$, while the factor $n/n_{\mathrm{eff}}$ stays near $8.2$ on grids of every size, so the probability goes to zero, but slowly.
+\[ P\bigl(\chi^2_1>\log n/8.2\bigr)\approx0.29\ \text{ at } n=10{,}000,\qquad \approx0.19\ \text{ at } n=10^6 \]
+
+\subsection{Example~\ref{ex:case2}: a strength per column}
+\label{app:case2}
+
+With $\Gamma=0$ the rows of $L$ are still independent with covariance $\SigG$; each column has its own spreading matrix $\Phi_j=(I-\rho_jW)^{-1}$.
+\[ y_j=\Phi_j\,\ell_j \]
+The expected cross-product of two columns is a trace times the covariance the graph implies.
+\[ \E\bigl[y_j^{\top}y_k\bigr]=\E\bigl[\ell_j^{\top}\Phi_j^{\top}\Phi_k\ell_k\bigr]=\tr(\Phi_j^{\top}\Phi_k)\,[\SigG]_{jk} \]
+Divide by $n$. The pooled matrix is an entrywise product.
+\[ M_Y=\SigG\circ K,\qquad K_{jk}=\tr(\Phi_j^{\top}\Phi_k)/n \]
+In the chain $A\to B\to C$, $A$ and $C$ are independent given $B$ in $\SigG$, which gives one identity among its entries.
+\[ [\SigG]_{AC}=[\SigG]_{AB}[\SigG]_{BC}/[\SigG]_{BB} \]
+The conditional covariance of $A$ and $C$ given $B$ in $M_Y$ then factors. This is~\eqref{eq:case2}.
+\[ \begin{aligned} M_{AC}-\frac{M_{AB}M_{BC}}{M_{BB}}&=[\SigG]_{AC}K_{AC}-\frac{[\SigG]_{AB}[\SigG]_{BC}}{[\SigG]_{BB}}\,\frac{K_{AB}K_{BC}}{K_{BB}}\\ &=[\SigG]_{AC}\Bigl(K_{AC}-\frac{K_{AB}K_{BC}}{K_{BB}}\Bigr)\end{aligned} \]
+If $\rho_B=\rho_A$, then $\Phi_B=\Phi_A$, so $K_{AB}=K_{BB}$ and $K_{BC}=K_{AC}$, and the bracket is zero; the same holds if $\rho_B=\rho_C$. With the exact filter, $\ell_j=(I-\rho_jW)y_j$ for every $j$, so $M_L=\SigG$ and every zero of $\SigG$ is kept.
+
+\subsection{Proposition~\ref{prop:filter}: filtering alone}
+\label{app:filter}
+
+(i) With $\Gamma=0$ the equation of the local parts contains no field part, whatever the strengths.
+\[ \ell_j=\sum_k\beta_{jk}\,\ell_k+\varepsilon_j\quad\Longrightarrow\quad L=E(I-B^{\top})^{-1} \]
+The rows of $E$ are independent, so the rows of $L$ are independent draws from $\mathcal N(0,\SigG)$, and $M_L=\SigG$.
+
+(ii) The entries of one column of $L$ are independent across sites, with variance $[\SigG]_{jj}$. The observed column is that column spread by its own matrix.
+\[ y_j=(I-\rho_jW)^{-1}\ell_j,\qquad \ell_j\sim\mathcal N\bigl(0,[\SigG]_{jj}\,I_n\bigr) \]
+This is the spatial autoregressive process~\eqref{eq:sar}. The per-column likelihood is the true likelihood of $y_j$ on its own, and the results of \citet{Lee2004} apply.
+
+(iii) The estimated filter differs from the exact one by a multiple of the neighbours' average.
+\[ \hat\ell_j-\ell_j=(I-\hat\rho_jW)y_j-(I-\rho_jW)y_j=-(\hat\rho_j-\rho_j)\,Wy_j \]
+Expand the sample cross-product of two estimated local parts.
+\[ \begin{aligned} \tfrac1n\hat\ell_j^{\top}\hat\ell_k-\tfrac1n\ell_j^{\top}\ell_k={}&-(\hat\rho_k-\rho_k)\,\tfrac1n\ell_j^{\top}Wy_k-(\hat\rho_j-\rho_j)\,\tfrac1n(Wy_j)^{\top}\ell_k\\ &+(\hat\rho_j-\rho_j)(\hat\rho_k-\rho_k)\,\tfrac1n(Wy_j)^{\top}Wy_k\end{aligned} \]
+Under Assumption~\ref{ass:W} each normalised inner product is bounded in probability, and each $\hat\rho-\rho$ tends to zero, so the difference tends to zero; with $\sqrt n$-consistent estimates it is of order $n^{-1/2}$, the order of the sampling error itself. Its form, however, is special. Write $\delta_j=\hat\rho_j-\rho_j$ and $A_j=W\Phi_j$, so that $Wy_j=A_j\ell_j$ when $\Gamma=0$.
+\[ \tfrac1n\ell_j^{\top}Wy_k=\tfrac1n\ell_j^{\top}A_k\ell_k,\qquad \tfrac1n(Wy_j)^{\top}\ell_k=\tfrac1n\ell_j^{\top}A_j^{\top}\ell_k \]
+The rows of $L$ are independent with covariance $\SigG$, so the mean of such a form is a trace times the covariance of the two columns; under Assumption~\ref{ass:W} its deviation from the mean is of order $n^{-1/2}$.
+\[ \tfrac1n\ell_j^{\top}A_k\ell_k=a_k\,[\SigG]_{jk}+O_p(n^{-1/2}),\qquad a_k=\tfrac1n\tr(A_k)=\tfrac1n\tr(W\Phi_k) \]
+Insert this into the expansion. Each $\delta$ times an $O_p(n^{-1/2})$ term, and the term with $\delta_j\delta_k$, are of order $n^{-1}$.
+\[ [S_{\hat L}]_{jk}=[S_L]_{jk}-(\delta_ja_j+\delta_ka_k)\,[\SigG]_{jk}+O_p(n^{-1}) \]
+Now multiply column $j$ of $L$ by the number $1-\delta_ja_j$, for every $j$; write $D_n=\diag(1-\delta_ja_j)$. Entry $(j,k)$ of the rescaled matrix:
+\[ [D_nS_LD_n]_{jk}=(1-\delta_ja_j)(1-\delta_ka_k)\,[S_L]_{jk}=[S_L]_{jk}-(\delta_ja_j+\delta_ka_k)\,[S_L]_{jk}+O_p(n^{-1}) \]
+Since $[S_L]_{jk}=[\SigG]_{jk}+O_p(n^{-1/2})$, the two matrices agree up to terms of order $n^{-1}$.
+\[ S_{\hat L}=D_n\,S_L\,D_n+O_p(n^{-1}) \]
+A partial correlation does not change when a column is multiplied by a positive number: the factors cancel in~\eqref{eq:pcor}. With fixed $p$ and a non-singular limit, a partial correlation is a smooth function of the matrix.
+\[ \hat r_{jk\mid S}(\hat L)=r_{jk\mid S}\bigl(D_nS_LD_n\bigr)+O_p(n^{-1})=\hat r_{jk\mid S}(L)+O_p(n^{-1}) \]
+Fisher's statistic multiplies $\hat r$ by about $\sqrt n$, so the statistics on $\hat L$ and on $L$ differ by $O_p(n^{-1/2})$, and they have the same first-order null distribution. With centred columns, $a_k$ becomes $\tfrac1n\tr\bigl((I-\tfrac1n\mathbf 1\mathbf 1^{\top})A_k\bigr)=a_k-\tfrac1{n^2}\mathbf 1^{\top}A_k\mathbf 1$, a change of order $n^{-1}$; it is $\tfrac1{n(1-\rho_k)}$ when every row of $W$ adds to one. This is (iii); the remainder terms are to be bounded.
+
+A simulation checks the order (script \texttt{estimated\_filter\_check.py}). The chain $A\to B\to C$ with $\beta=0.8$ on both edges and unit shock variances; strengths $0.95$, $0.5$ and $0.9$; grids of $15\times15$ and $30\times30$ sites; each $\hat\rho_j$ by maximum likelihood from its own column; 1,000 data sets per grid.
+\[ \begin{array}{lcc}
+ & 225\text{ sites} & 900\text{ sites}\\[2pt]
+\text{standard deviation of }\sqrt n\,\bigl(\hat r_{AC\mid B}(\hat L)-\hat r_{AC\mid B}(L)\bigr) & 0.099 & 0.047\\
+\text{standard deviation of }\sqrt n\,\bigl([S_{\hat L}]_{AC}-[S_L]_{AC}\bigr) & 0.227 & 0.225\\
+\text{rejections of Fisher's test at level }0.05\text{, on }L\text{ and on }\hat L & 4.2\%,\ 4.2\% & 5.2\%,\ 5.3\%
+\end{array} \]
+The covariance changes at first order, but the partial correlation changes at order $n^{-1}$: its $\sqrt n$-scaled difference halves when $n$ is four times larger. The two tests gave the same decision in 99.0\% and 99.7\% of data sets.
+
+\subsection{Example~\ref{ex:case3}: a field part acts on a local part}
+\label{app:case3}
+
+The model of the example: $A$ is a root, $B$ its child, and the field part of $A$ acts on $C$.
+\[ \ell_A=\varepsilon_A,\qquad \ell_B=\beta\,\ell_A+\varepsilon_B,\qquad \ell_C=\beta'\ell_B+\gamma f_A+\varepsilon_C, \]
+\[ f_A=H_A\,\ell_A,\qquad H_A=\rho_AW(I-\rho_AW)^{-1} \]
+The pooled moments that involve the field part of $A$ come from one trace.
+\[ \kappa_A=\langle\ell_A,f_A\rangle=\frac{\sigma_A^2}{n}\tr(H_A),\qquad \langle\ell_B,f_A\rangle=\beta\,\kappa_A \]
+The other pooled moments follow from the equations.
+\[ \langle\ell_A,\ell_B\rangle=\beta\sigma_A^2,\qquad v_B=\langle\ell_B,\ell_B\rangle=\beta^2\sigma_A^2+\sigma_B^2, \]
+\[ \langle\ell_A,\ell_C\rangle=\beta'\beta\sigma_A^2+\gamma\kappa_A,\qquad \langle\ell_B,\ell_C\rangle=\beta'v_B+\gamma\beta\kappa_A \]
+The partial covariance of $\ell_A$ and $\ell_C$ given $\ell_B$: every term without $\gamma$ cancels.
+\[ \langle\ell_A,\ell_C\rangle-\frac{\langle\ell_A,\ell_B\rangle\langle\ell_B,\ell_C\rangle}{v_B}=\gamma\kappa_A\Bigl(1-\frac{\beta^2\sigma_A^2}{v_B}\Bigr)=\gamma\kappa_A\frac{\sigma_B^2}{v_B} \]
+The trace is a sum of traces of powers of $W$. The first power has trace zero; for $\rho_A>0$ and $W\ge0$ every other term is non-negative.
+\[ \tr(H_A)=\sum_{m\ge1}\rho_A^m\tr(W^m)\;\ge\;\rho_A^2\tr(W^2)=\rho_A^2\sum_{i,h}w_{ih}w_{hi}>0 \]
+So the partial covariance is non-zero for $\gamma\neq0$: $\ell_A$ and $\ell_C$ are dependent given $\ell_B$. The edge $A-C$ stays in the skeleton when, in addition, the marginal covariance is non-zero; it is zero at one value of $\gamma$.
+\[ \langle\ell_A,\ell_C\rangle=\beta'\beta\sigma_A^2+\gamma\kappa_A=0\quad\Longleftrightarrow\quad\gamma=-\frac{\beta'\beta\sigma_A^2}{\kappa_A} \]
+At that value an oracle PC removes $A-C$ with the empty set. Because $\ell_B$ is not in that set, it orients $A\to B\leftarrow C$, a collider that the true graph does not have. On the grid with $\beta=\beta'=0.8$ this value is $\gamma=-1.309$, and the partial correlation given $\ell_B$ is $-0.227$. For (ii), subtract from $\ell_C$ the terms of its own equation.
+\[ \ell_C-\beta'\ell_B-\gamma f_A=\varepsilon_C \]
+The shock $\varepsilon_C$ is independent of $\varepsilon_A$ and $\varepsilon_B$, and so of $\ell_A$, $\ell_B$ and $f_A$ at every site. The pooled regression of $\ell_C$ on $(\ell_A,\ell_B,f_A)$ therefore has coefficient zero on $\ell_A$, and the partial correlation of $\ell_A$ and $\ell_C$ given $\{\ell_B,f_A\}$ is zero.
+
+\subsection{Attempted proposition~\ref{att:joint}: the draft argument}
+\label{app:joint}
+
+\emph{Step 1.} Take an order of the columns in which every edge of $\Gs$ points forward. By induction along it, every part of column $m$ ($\ell_m$, $f_m$ and $y_m$, at every site) is a linear function of the shocks of $m$ and of its ancestors in $\Gs$: the local part uses parents' local parts, field parts acting on it, and its own shock; the observed column and the field part spread the local part over the map.
+\[ \ell_m=\sum_k\beta_{mk}\ell_k+\sum_k\gamma_{mk}f_k+\varepsilon_m,\qquad y_m=(I-\rho_mW)^{-1}\ell_m,\qquad f_m=y_m-\ell_m \]
+\emph{Step 2.} If $m$ is not a descendant of $j$ in $\Gs$, then $j$ is not an ancestor of $m$, and no part of $m$ contains $\varepsilon_j$, at any site. The members of $S_j$ are parts of parents of $j$ in $\Gs$, which are not descendants of $j$ because $\Gs$ is acyclic; they do not contain $\varepsilon_j$ either.
+
+\emph{Step 3.} At every site, the equation of $\ell_j$ isolates its own shock.
+\[ \ell_{ij}-\sum_{k\in\pa_{\G}(j)}\beta_{jk}\,\ell_{ik}-\sum_{k:\gamma_{jk}\neq0}\gamma_{jk}\,f_{ik}=\varepsilon_{ij} \]
+\emph{Step 4.} By Step 2, $\varepsilon_{ij}$ is independent of the members of $S_j$ and of $\ell_m$ and $f_m$ at site $i$. The coefficients in Step 3 are the same at every site, so the pooled moments vanish too.
+\[ \langle\varepsilon_j,z\rangle=\frac1n\sum_i\E[\varepsilon_{ij}z_i]=0\qquad\text{for } z\in S_j\cup\{\ell_m,f_m\} \]
+The pooled regression of $\ell_j$ on $S_j$ and $\ell_m$ (or $f_m$) has residual $\varepsilon_j$ and coefficient zero on $\ell_m$ (or $f_m$). This is (i).
+
+\emph{Step 5.} Let $j$ and $m$ be non-adjacent in $\G$. Because $\Gs$ is acyclic, at least one of them is not a descendant of the other in $\Gs$; call that one $m$. By (i), $S_j$ separates $\ell_j$ from $\ell_m$, and every member of $S_j$ acts directly on $\ell_j$. This is (ii).
+
+\emph{Step 6.} Under the dependence condition of (iii), no member of $S_j$ is ever removed from the neighbours of $\ell_j$, and no edge of $\G$ is removed. An oracle PC tests every subset of the current neighbours of $\ell_j$, so it reaches $S_j$, or another separating set first, and removes the edge between $\ell_j$ and $\ell_m$. The block of local parts is then the skeleton of $\G$.
+
+What is not shown: that the dependence condition holds outside a set of parameters of measure zero; the case of a cyclic $\Gs$; directions; GES on $\LF$; and estimated filters (open questions 1--5 of Appendix~\ref{sec:open}).

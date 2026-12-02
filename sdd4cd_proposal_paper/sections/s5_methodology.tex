@@ -1,0 +1,140 @@
+\section{Methodology}
+\label{sec:method}
+
+\subsection{Research design}
+\label{sec:design}
+
+The thesis has three workstreams. The proofs derive how spatial dependence changes the covariance of the table and when the learner still returns the true graph; because PC and GES read the table only through its covariance, one analysis covers both. The simulations generate sites from a known graph and count how often each table returns it. The application runs the method on one real table, where the truth is unknown. Table~\ref{tab:design} links each question to its method and its expected result. The expected results are hypotheses, each with a stated way to fail.
+
+\begin{table}[ht]
+\centering\small
+\caption{Questions, methods and expected results. Case 1: one spatial strength for all columns. Case 2: a strength per column. Case 3: a field part acts on a local part.}
+\label{tab:design}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X@{}}
+\toprule
+RQ and table & Question & Method & Expected result\\
+\midrule
+RQ1 \newline $Y$, the original columns & What does dependence between sites do to the graph a learner returns? & A proof on the covariance, with one more step for PC and one for the BIC score of GES. Simulation. & With dependent rows the usual tests and scores are generally not calibrated; in case 1 they keep too many edges. In cases 2 and 3 the graph itself can change.\\
+\addlinespace
+RQ2, first half \newline $L$, local parts only & When is filtering alone enough? & A proposition. A counterexample. Simulation. & Enough when no field part acts on a local part. When one does, a false edge can appear.\\
+\addlinespace
+RQ2, second half \newline $\LF$, both parts & When it is not, do the field parts repair it? & An attempted proposition. Simulation. Open: it may end as a stated limit. & Hypothesis: the edges between the local parts are right in all three cases.\\
+\addlinespace
+RQ3 \newline a real table & Which relations appear, and which remain when the settings change? & Five graphs on one real table. Four checks. & The relations that pass every check, how often each appears, and the cost of running it. No causal claim.\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Workstream 1: proofs}
+\label{sec:proofs}
+
+Each result is written with six parts, so that its claim cannot be read more broadly than it is proved: the model class; the target (skeleton or CPDAG of $\G$); the information assumed (known $W$; exact or estimated filters); the conclusion, stated for every pair and every conditioning set; the kind of guarantee (a population identity, recovery by an oracle learner, which reads the exact zero partial correlations of the pooled matrix (Appendix~\ref{sec:effects}), or a statement as $n\to\infty$); and the failure boundary, given as a counterexample when an assumption is removed. An oracle result is not presented as a guarantee for the fitted procedure.
+
+The planned results follow the status of the draft calculations (Table~\ref{tab:status}, Appendix~\ref{app:draft}):
+\begin{itemize}
+\item \textbf{RQ1.} Proposition~\ref{prop:case1} in full (already written; Appendix~\ref{app:case1}). Proposition~\ref{prop:calib} with explicit bounds on the remainder terms, for PC's test and for the BIC comparison of one edge. For case 2, a characterisation of the zeros of $\SigG$ that survive in $\SigG\circ K$. The chain shows that the answer is not simply ``equal strengths'': its zero survives whenever the separating column $B$ has the strength of $A$ or of $C$ (Example~\ref{ex:case2}). The target is a sufficient condition for survival and a statement that the zero is lost for all other strengths outside a set of measure zero, or what of these can be proved.
+\item \textbf{RQ2, first half.} Proposition~\ref{prop:filter} in full: the first-order result (iii) with explicit bounds on its remainder terms, and its extension to covariates. A characterisation of which field-to-local actions leave a false edge between local parts and which do not. The ring example shows that both happen (Appendix~\ref{sec:results}): an action on one edge of the chain left none, actions on both edges did. The candidate rule is the path condition stated after Example~\ref{ex:case3}; the target is to prove it, or what of it can be proved.
+\item \textbf{RQ2, second half.} Attempted proposition~\ref{att:joint}: complete the argument; study when the dependence condition in (iii) holds; answer open question 1 for at least one class of cycles; or state the limit with a counterexample.
+\end{itemize}
+
+Every closed form is checked against exact pooled matrices computed numerically, as was done for the draft calculations of Appendix~\ref{app:draft}.
+
+\textbf{What the thesis needs at minimum.} The work is ordered so that the thesis is complete even if the joint table fails in important regimes or the real graphs prove unstable. Essential: the definitions of Appendix~\ref{app:draft}, Propositions~\ref{prop:case1}--\ref{prop:filter} and Examples~\ref{ex:case2}--\ref{ex:case3} with full proofs, and the simulation study at the population and exact-filter levels. Major extension: estimated filters and the two comparison methods. Optional: a complete proof of the attempted proposition, or its stated limit. Demonstration: the Philippine application, limited to feasibility, stability and hypotheses.
+
+\subsection{Workstream 2: simulation study}
+\label{sec:sim}
+
+The design follows the structure recommended by \citet{Morris2019}: aims, data-generating mechanisms, targets, methods and performance measures.
+
+\textbf{Aims.} (1) For RQ1, measure the loss of calibration on $Y$ and how often the graph moves, as the spatial strength grows. (2) For RQ2, measure how often $L$ and $\LF$ return the true graph, first with exact filters and then with estimated filters. (3) Compare with two simpler ways of handling the dependence. (4) Record the cost.
+
+\textbf{Three levels of evidence.} Each cell of the design is run at three levels, because each level answers a different question. At the \emph{population} level the pooled matrices $M_Y$, $M_L$ and $M_{\LF}$, the averages over sites of the covariance at each site, are computed exactly and an oracle learner is applied; this isolates whether the graph moves. With \emph{exact filters} on simulated samples, sampling error and the dependence of the rows are added, but the split is exact. With \emph{estimated filters}, the whole pipeline is run as in practice. A failure that appears only at the third level is a failure of estimation, not of the decomposition.
+
+\textbf{Data-generating mechanisms.} Data follow the generating model of Definition~\ref{def:model} (Appendix~\ref{app:draft}). Table~\ref{tab:factors} lists the planned factors. The full product of the levels is not run. The three-column graphs and the four-column graph are run under all cases first; a compact core design is then chosen for the larger graphs, with a small number of stress tests. Parameter combinations whose stacked system has no unique solution are rejected and counted.
+
+\begin{table}[ht]
+\centering\small
+\caption{Planned factors of the simulation study. The levels are fixed before the first run.}
+\label{tab:factors}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.0cm} X@{}}
+\toprule
+Factor & Planned levels\\
+\midrule
+Within-site graph & Chain, fork and collider on three columns; a four-column graph with a collider ($A\to B\leftarrow C$, $B\to D$); random sparse DAGs with 10 and 20 columns and an expected one or two neighbours per column\\
+Case & No spatial dependence ($\rho_j=0$), as a negative control; case 1; case 2; case 3 with one strength; case 3 with a strength per column\\
+Spatial strength & $\rho\in\{0.3,0.6,0.9\}$ in case 1; strengths drawn per column in cases 2 and 3\\
+Field actions & $\gamma\in\{0.4,0.8\}$ on pairs drawn at random, parents and non-parents, with $\Gs$ acyclic; one stress test with a cycle (open question 1)\\
+Sites and $W$ & Square grids of 400, 900 and 1,600 sites with adjacent neighbours; the road-and-ferry $W$ of the application at one radius, with simulated columns\\
+Filter & Exact; estimated by per-column maximum likelihood\\
+Learner & PC, order-independent, Fisher's $z$ at $\alpha\in\{0.01,0.05\}$; GES with the BIC score\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Methods.} Each simulated data set gives the three tables $Y$, $L$ and $\LF$, and each table is given to PC and to GES. Two comparison methods are added; each stands for one strategy of Section~\ref{sec:lit-six}. The first is PC on $Y$ with a corrected test, in which $n$ is replaced by an effective sample size computed from the fitted spatial strengths (strategy 1). The second filters all columns with one common strength, estimated by maximum likelihood over all columns together, and then runs PC and GES (strategy 3). The first tests whether repairing the calibration is enough; the second tests whether one decorrelation for all columns is enough. The comparisons are made on the same data sets, with the same seeds.
+
+\textbf{Targets.} The primary target is the skeleton of $\G$. Compelled directions are compared with the CPDAG of $\G$. On $\LF$ only the block of local parts is compared, as stated in Attempted proposition~\ref{att:joint}.
+
+\textbf{Performance measures.} How often the learner returns exactly the true skeleton, which is the main measure; the precision and recall of edges and the structural Hamming distance of the skeleton \citep{Tsamardinos2006}; the precision and recall of compelled directions against the CPDAG of $\G$; the rejection rate of a test when the population partial correlation is zero, against its nominal level, which measures calibration: it is computed on a list of such pairs and sets $(j,k,S)$ fixed in advance from the pooled matrix, with each test run on every data set outside the search, because the tests that PC runs depend on the path of its search; the bias and root mean squared error of each $\hat\rho_j$; the running time; and the number of failed or untestable tests and failed fits.
+
+\textbf{Replications and Monte Carlo error.} Every rate is reported with its Monte Carlo standard error $\sqrt{\hat p(1-\hat p)/N}$, where $N$ is the number of data sets in the cell. The replication counts are fixed before the first run. A target precision guides them: for a standard error of at most $0.02$ on any rate, $N=625$ data sets per cell suffice. All tables and learners in a cell use the same data sets, so differences between them are paired.
+
+\textbf{Predictions fixed in advance.} Before the first run, a dated document fixes the predictions of Table~\ref{tab:runsheet} (Appendix~\ref{app:runsheet}), the seeds, the replication counts, the factor levels, the failure rules below, and the analysis code. Each prediction is paired with the observation that would contradict it: at the population level, a different skeleton; in samples, a rate that differs from the benchmark of the cell by more than three Monte Carlo standard errors in the direction the prediction excludes. The benchmark of a cell is the same graph with independent rows. A contradicted prediction is reported as contradicted, and the predictions are not revised after the runs.
+
+\textbf{Numerical failure rules.} A partial correlation whose covariance submatrix is singular, or whose condition number exceeds a fixed bound, is recorded as untestable, never as zero. A test with no degrees of freedom left, $n-|S|-3\le0$, is recorded in the same way. A spatial estimate on the boundary of its admissible interval is a failed filter; it is recorded with its value, not repaired. A column of $F$ that is zero, or nearly collinear with other columns beyond a fixed bound, is removed and reported. A search that does not finish within a fixed time, or that needs a restriction such as a cap on the size of conditioning sets or on the number of parents, is reported as failed or as restricted. Failed runs stay in the denominators of every rate.
+
+\subsection{Workstream 3: empirical application}
+\label{sec:app}
+
+The application runs the method on one real table where the geography is hard: an archipelago, where towns close on a map may be far apart by road and ferry, or not connected at all. Its purpose is to show that the method runs on such data, how much spatial dependence the split removes, and which relations survive every check. The true graph of these columns is unknown, so nothing in this workstream validates the method.
+
+\subsubsection{Data}
+\label{sec:app-data}
+
+\textbf{Source and rows.} Establishment counts from the List of Establishments of the Philippine Statistics Authority, for every city and municipality: about 1,600 rows. The establishment data, the population data and the distance matrix are assembled and matched by geographic code; the exact count is taken from the matched records, and unmatched units are listed.
+
+\textbf{Columns.} 18 industry sections by 4 employment size classes (micro, 1--9 workers; small, 10--99; medium, 100--199; large, 200 or more): 72 columns, so $72\times71/2=2{,}556$ pairs of columns. One cell is the number of establishments of one section and one size class in one town, entered as $\log(1+\text{count})$.
+
+\textbf{Covariates.} Log population and log land area enter every per-column model. They are covariates, not columns of $Y$.
+
+\textbf{Fixed before any graph is looked at.} The data year, the unit list and the transform. The year is the most recent edition of the List of Establishments available when the analysis starts.
+
+\textbf{Known risks.} Cells that are suppressed for confidentiality are not set to zero without a statement. Boundary changes between data sources are resolved by geographic code and reported. Columns of large establishments contain many zeros. The transform $\log(1+\text{count})$ does not make the data Gaussian or linear; its limits are stated rather than assumed away, and the learners are read as approximations.
+
+\subsubsection{Weights from road-and-ferry distance}
+\label{sec:app-weights}
+
+The distance $d_{ih}$ is the shortest route between towns $i$ and $h$ on the road-and-ferry network, in kilometres; a ferry kilometre counts the same as a road kilometre. Distances are computed with the author's tool (\texttt{net-distance-ph}) from OpenStreetMap roads and ferry routes, with each town represented by points weighted by population. A pair with no route gets no weight: towns on islands without a ferry are unreachable, and the network can fall into disconnected components. Inside a band of radius $d_{\max}$, the weight is in proportion to $1/\text{distance}$, and each row that is not empty is then scaled to add to one:
+\begin{equation}
+a_{ih}=\begin{cases}1/d_{ih}, & i\neq h,\ 0<d_{ih}\le d_{\max},\\ 0, & \text{otherwise},\end{cases}\qquad
+w_{ih}=\begin{cases}a_{ih}\big/\sum_g a_{ig}, & \text{if } \sum_g a_{ig}>0,\\ 0, & \text{otherwise}.\end{cases}
+\label{eq:wband}
+\end{equation}
+The first power of distance follows the benchmark of the gravity literature on bilateral flows, where estimated elasticities of flows with respect to distance centre close to $-1$ \citep{DisdierHead2008}; because each row is scaled to one, only the relative decay inside the band matters. A town with no other town inside the band has an empty row, and its field part is zero. A pair with no route has $d_{ih}=\infty$; a zero distance between two different towns is treated as a data error and reported. The radius is the main modelling choice, so it is chosen per column and then varied in the checks.
+
+\subsubsection{Per-column models and the split}
+\label{sec:app-model}
+
+For every column and every radius of a candidate grid, the spatial Durbin model~\eqref{eq:sdm-col} is fitted by maximum likelihood with the covariates. For each column, the radius whose model has the best BIC is kept, because the range over which firms interact can differ by industry and size. Each column is then split as in~\eqref{eq:split}. An estimate of $\rho_j$ on the boundary of its admissible interval is recorded as a failed fit. The selected radii are reported as a result in their own right: the reach of spatial dependence of each column after the covariates.
+
+\subsubsection{Five graphs and four checks}
+\label{sec:app-graphs}
+
+\textbf{Five graphs}: PC and GES on $Y$; PC and GES on $L$; GES on $\LF$. Because the covariates stay in the local parts through the term $X\beta^x_j$, log population is a common cause of all columns. As in the \texttt{sfsl} package, it is therefore given to the learner as a context node with no arrows into it; land area stays in the spatial models only. The planned test level of PC is $\alpha=0.01$, and the penalty of GES has its standard weight. With 145 nodes in the joint table the searches are slow: in the package's benchmark at this size, neither unrestricted PC nor unrestricted GES finished within 26 to 30 minutes on two processors. Any restriction of the search, such as a cap on the number of parents, is declared before the run and reported.
+
+\textbf{Four checks}:
+\begin{enumerate}
+\item \emph{Band radii.} Every selected radius one step shorter, then one step longer; and one common radius for all columns, at every radius of the grid.
+\item \emph{PC against GES.} Which adjacencies each learner finds, and whether compelled directions agree.
+\item \emph{Learner settings.} PC at $\alpha\in\{0.001,0.05\}$; GES with a doubled penalty.
+\item \emph{Aggregation.} Industry sections only (18 columns) and two size classes (36 columns).
+\end{enumerate}
+
+\textbf{Comparing resolutions.} Check 4 changes the columns, so its graphs have different nodes: an edge between two of the 72 columns has no counterpart among 18 or 36 columns. Stability is first measured within each resolution. Graphs of different resolutions are then compared through a mapping fixed before any graph is looked at: an edge between two sections counts as present at a finer resolution when at least one pair of their size-class columns is adjacent. Coarsening can itself change independences, so a difference between resolutions is reported, not counted as a failure.
+
+\textbf{What is reported.} The associations that survive every check at their own resolution, how often each appears across the checks, and the agreement between resolutions through the mapping; the number of completed, restricted and failed searches; the spatial dependence of each column before and after the split, by Moran's $I$ \citep{Moran1950}; and the cost of running the pipeline. \textbf{What is not claimed.} That the learned graph is the true one, or that any edge is a causal effect. Reading an edge as a supplier and buyer link stays a hypothesis.
+
+\subsection{Software and reproducibility}
+\label{sec:software}
+
+The method is implemented in the Python package \texttt{sfsl}, and the distances in \texttt{net-distance-ph}; both are complete. The per-column spatial Durbin estimator of \texttt{sfsl} is tested against the maximum likelihood estimator of PySAL \citep{ReyAnselin2007}: the same estimates, log-likelihood and standard errors. PC and GES are run through the causal-learn library \citep{Zheng2024}. Every run writes a manifest with the software versions, the seeds, the configuration, and every failed or restricted step. The population computations of Appendix~\ref{app:draft} are reproduced by a separate script, so that the oracle level of the simulation study does not depend on the learners' code.

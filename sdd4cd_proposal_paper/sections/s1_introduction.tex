@@ -1,0 +1,182 @@
+\section{Introduction}
+\label{sec:intro}
+
+\subsection{Background}
+
+Many fields record several quantities at many places. The places are connected, and something carries influence from one place to the next. Table~\ref{tab:fields} lists five examples. In each, the data have the same shape: one row per site, one column per quantity, and a network between the sites.
+
+\begin{table}[ht]
+\centering\small
+\caption{The same shape in five fields.}
+\label{tab:fields}
+\begin{tabularx}{\textwidth}{@{}l X X X@{}}
+\toprule
+Field & One row is & One column is & The network that carries influence\\
+\midrule
+Ecology & a forest plot & a count for one species & wildlife corridors\\
+Microbiome & a sampling point in a sewer & an abundance for one taxon & sewer pipes\\
+Physiology & a region of tissue & a concentration of one molecule & blood vessels\\
+Hydrology & a station on a river & a concentration of one pollutant & the river\\
+Economy & a municipality & a count for one industry & roads and ferries\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Write the table as $Y\in\mathbb R^{n\times p}$: $n$ rows, one per site, and $p$ columns. A common question about such a table is: which columns depend on which, after the others are accounted for? The answer is a graph over the columns. Causal structure learning returns such a graph from the table alone \citep{Spirtes2000,Pearl2009,Drton2017}. Its two standard families are represented here by the PC algorithm, which runs conditional independence tests, and by greedy equivalence search (GES), which searches for the graph with the best score \citep{Chickering2002}. Both learners assume that the rows are independent draws from one distribution.
+
+What does this assumption look like in equations? The tests of PC and the score of GES used here are those of the linear Gaussian model. Inside one row, each column is a weighted sum of its parents in the graph, plus a noise term of its own. Take three columns with the chain $A\to B\to C$. At site $i$,
+\begin{equation}
+A_i=\varepsilon_{iA},\qquad B_i=\beta_{BA}\,A_i+\varepsilon_{iB},\qquad C_i=\beta_{CB}\,B_i+\varepsilon_{iC},
+\label{eq:chain}
+\end{equation}
+where $\beta_{BA}$ and $\beta_{CB}$ are the effects along the two arrows, and the noise terms are independent Gaussian variables with mean zero. The equations define the graph: $B$ appears in the equation of $C$, so the graph has the arrow $B\to C$; $A$ does not appear in the equation of $C$, so the graph has no arrow from $A$ to $C$, although $A$ and $C$ are correlated through $B$. The learner sees only the table, not the equations, and infers the graph from it (Figure~\ref{fig:learner}): $A$ and $C$ are correlated, but once $B$ is held fixed their correlation is zero, so the learner keeps the edges $A-B$ and $B-C$ and removes $A-C$. In general, for column $j$ at site $i$,
+\begin{equation}
+y_{ij}=\sum_{k\in\pa(j)}\beta_{jk}\,y_{ik}+\varepsilon_{ij},\qquad \varepsilon_{ij}\sim\mathcal N(0,\sigma_j^2),
+\label{eq:lg}
+\end{equation}
+where $\pa(j)$ is the set of parents of column $j$, and $\beta_{jk}\neq0$ exactly when the graph has the arrow $k\to j$; Section~\ref{sec:learning} writes the same model in matrix form. The equation is the same at every site, and only quantities of site $i$ appear in it: the parents at site $i$, and a noise term that is independent across columns and across sites. This makes the $n$ rows independent draws from one distribution.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[font=\small,
+  tb/.style={draw=ink2,rounded corners=2pt,minimum height=0.95cm,align=center,fill=white,inner sep=3pt},
+  op/.style={draw=accent,rounded corners=2pt,minimum height=0.95cm,align=center,fill=accent!6,inner sep=3pt},
+  ar/.style={-{Latex[length=2.2mm]},thick,color=ink2},
+  nd/.style={circle,draw=ink2,minimum size=6.2mm,inner sep=0pt,fill=white}]
+\node[tb,text width=1.9cm] (Y) at (0,0) {table $Y$\\[-1pt]{\scriptsize $n$ sites, $p$ columns}};
+\node[op,text width=1.9cm] (P) at (3.6,0) {structure learner: PC or GES};
+\node[tb,minimum width=3.4cm,minimum height=1.15cm] (O) at (7.5,0) {};
+\node[nd] (a) at (6.45,0) {$A$}; \node[nd] (b) at (7.5,0) {$B$}; \node[nd] (c) at (8.55,0) {$C$};
+\draw[thick,ink2] (a)--(b); \draw[thick,ink2] (b)--(c);
+\node[font=\scriptsize,color=muted,anchor=north] (lp) at ([yshift=-3pt]P.south) {assumes independent rows};
+\node[font=\scriptsize,color=muted,anchor=north] at (lp.north -| O.south) {graph over the columns};
+\draw[ar] (Y)--(P); \draw[ar] (P)--(O);
+\end{tikzpicture}
+\caption{Structure learning when the rows are independent. The learner is given only the table and returns a graph over the columns. For the chain $A\to B\to C$ of equation~\eqref{eq:chain}, it keeps $A-B$ and $B-C$ and removes $A-C$. It returns the edges without directions, because the same data fit $A\to B\to C$, $C\to B\to A$ and $A\leftarrow B\to C$ (Section~\ref{sec:target-graph}). Figure~\ref{fig:tables} adds the spatial step of this thesis between the table and the learner.}
+\label{fig:learner}
+\end{figure}
+
+In spatial data this assumption fails. What is measured at one site depends on the sites connected to it, so the rows are not independent. That is where the difficulty starts.
+
+\subsection{Problem statement}
+\label{sec:problem}
+
+Spatial dependence can affect a learner in two different ways (Figure~\ref{fig:effects}). The thesis keeps them apart throughout, because a method can repair one without repairing the other.
+
+\begin{description}[leftmargin=0pt,itemsep=0.4em]
+\item[Effect 1: the tests fail.] Neighbouring rows repeat each other. The sample correlation of two unrelated columns then varies far more than the test assumes, and the test calls unrelated columns related too often. Edges that should be removed remain. On its own, this effect leaves the graph that the population covariance implies unchanged: only the calibration of the tests and of the score is wrong.
+\item[Effect 2: the graph moves.] A column at one site can act on another column at a neighbouring site. Such a path leaves one site and arrives in another, so it is invisible in a table with one row per site. The dependence it leaves is real, and a learner with exact tests still returns a graph that is not the graph inside any site. The two effects can occur together.
+\end{description}
+
+Effect 2 can be written for one site. Let the chain $A\to B\to C$ hold inside every site, and let column $A$ at the neighbouring sites also act on column $C$:
+\begin{equation}
+C_i=\beta\,B_i+\gamma\sum_h w_{ih}A_h+\varepsilon_i,
+\label{eq:spill}
+\end{equation}
+where $w_{ih}$ is how much site $h$ counts for site $i$ and $\gamma$ is the strength of the spillover. The term with $\gamma$ leaves the neighbouring sites and arrives at site $i$, so no single row contains it. In the table, $A$ and $C$ stay dependent once $B$ is held fixed, and a learner returns an edge $A-C$ that is in no site's own model. Recalibrating the tests cannot remove it.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[font=\small,>={Latex[length=2mm]},
+  nd/.style={circle,draw=ink2,minimum size=6.2mm,inner sep=0pt,fill=white}]
+\begin{scope}
+\node[font=\small\bfseries,anchor=west] at (-3.1,2.95) {1. The test};
+\draw[->,color=ink2] (-3.1,0) -- (3.3,0) node[right,font=\scriptsize,color=muted] {$\hat r$};
+\fill[accent!12] (-3,0) -- plot[domain=-3:3,samples=90] (\x,{0.62*exp(-(\x*\x)/(2*1.25*1.25))}) -- (3,0) -- cycle;
+\draw[black!70,thick] plot[domain=-3:3,samples=90] (\x,{0.62*exp(-(\x*\x)/(2*1.25*1.25))});
+\draw[localblue,thick] plot[domain=-1.6:1.6,samples=90] (\x,{1.9*exp(-(\x*\x)/(2*0.4*0.4))});
+\draw[dashed,ink2] (-0.8,0) -- (-0.8,2.15); \draw[dashed,ink2] (0.8,0) -- (0.8,2.15);
+\node[font=\scriptsize,color=ink2] at (0,2.4) {limits of the test};
+\node[font=\scriptsize,color=localblue,anchor=west] at (0.95,1.6) {independent sites};
+\node[font=\scriptsize,color=accent,anchor=west] at (1.45,0.72) {neighbouring sites};
+\end{scope}
+\begin{scope}[xshift=8.6cm]
+\node[font=\small\bfseries,anchor=west] at (-2.6,2.95) {2. The graph};
+\draw[rule,rounded corners=3pt,fill=band] (-2.5,-0.25) rectangle (-0.7,2.5); \node[font=\scriptsize,color=muted] at (-1.6,2.3) {site $h$};
+\draw[rule,rounded corners=3pt,fill=band] (0.7,-0.25) rectangle (2.5,2.5); \node[font=\scriptsize,color=muted] at (1.6,2.3) {site $i$};
+\node[nd] (hA) at (-1.6,1.7) {$A$}; \node[nd] (hB) at (-1.6,0.95) {$B$}; \node[nd] (hC) at (-1.6,0.2) {$C$};
+\node[nd] (iA) at (1.6,1.7) {$A$}; \node[nd] (iB) at (1.6,0.95) {$B$}; \node[nd] (iC) at (1.6,0.2) {$C$};
+\draw[->,thick,ink2] (hA)--(hB); \draw[->,thick,ink2] (hB)--(hC); \draw[->,thick,ink2] (iA)--(iB); \draw[->,thick,ink2] (iB)--(iC);
+\draw[->,very thick,accent] (hA) to[out=-10,in=170] (iC);
+\end{scope}
+\end{tikzpicture}
+\caption{The two effects of spatial dependence. Left: the sample correlation of two unrelated columns falls outside the limits of the test far more often when sites follow their neighbours; the test fails, and the true graph is untouched. Right: column $A$ at site $h$ acts on column $C$ at site $i$. The path between sites is in no single row, and the data then support an edge $A-C$ that is not in the graph inside any site.}
+\label{fig:effects}
+\end{figure}
+
+The usual response to spatial dependence is to remove it before the analysis. That is not safe either: part of the spatial variation may be the relationship that the analysis is meant to find. The problem of the thesis is therefore a question about conditions. When columns act on each other across sites, do PC and GES still return the graph inside a site? When is removing the spatial dependence enough, and when must the removed part be kept?
+
+\subsection{Proposed approach}
+\label{sec:approach}
+
+The thesis fits one spatial Durbin model to each column \citep{Anselin1988,LeSagePace2009}. The model explains the value of a column at a site by the values of the same column at the neighbouring sites, by covariates of the site and of its neighbours, and by a shock of the site's own. The fitted model is then used to split the column in two. The \emph{field part} collects every term that comes from the neighbours. The \emph{local part} is what is left. The two parts add back to the observed column at every site, so nothing is discarded. The model makes the split; the split is not evidence of two causes.
+
+A structure learner is then given three tables (Figure~\ref{fig:tables}): the original columns $Y$; the local parts $L$, which is filtering alone; and the local and field parts together, $\LF$, which keeps the removed part as additional columns.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[font=\small,
+  tb/.style={draw=ink2,rounded corners=2pt,minimum height=0.95cm,align=center,fill=white,inner sep=3pt},
+  op/.style={draw=accent,rounded corners=2pt,minimum height=0.95cm,align=center,fill=accent!6,inner sep=3pt},
+  ar/.style={-{Latex[length=2.2mm]},thick,color=ink2}]
+\node[tb,text width=1.9cm] (Y) at (0.05,0) {table $Y$\\[-1pt]{\scriptsize $n$ sites, $p$ columns}};
+\node[op,text width=2.5cm] (S) at (3.35,0) {one spatial Durbin model per column};
+\node[tb,draw=localblue,text width=1.9cm] (L) at (6.55,0.72) {local parts $L$};
+\node[tb,fill=black!10,text width=1.9cm] (F) at (6.55,-0.72) {field parts $F$};
+\node[op,text width=1.9cm] (P) at (9.5,0) {structure learner: PC or GES};
+\node[tb,text width=3.2cm,align=left] (O) at (12.95,0) {graph from $Y$\\ graph from $L$\\ graph from $\LF$};
+\draw[ar] (Y)--(S); \draw[ar] (S.east)--(L.west); \draw[ar] (S.east)--(F.west);
+\draw[ar] (L.east)--(P.west); \draw[ar] (F.east)--(P.west);
+\draw[ar,dashed] (Y.south) -- ++(0,-1.0) -| (P.south);
+\draw[ar] (P)--(O);
+\end{tikzpicture}
+\caption{One learner, three input tables, one for each research question (Section~\ref{sec:questions}). $Y$: the original columns (RQ1). $L$: each column minus what its neighbours explain, filtering alone (RQ2, first half). $\LF$: the removed part kept as columns (RQ2, second half). RQ3 applies the same tables to real data.}
+\label{fig:tables}
+\end{figure}
+
+\subsection{Research questions}
+\label{sec:questions}
+
+The thesis asks three research questions, labelled RQ1 to RQ3.
+
+\begin{description}[leftmargin=0pt,itemsep=0.45em]
+\item[RQ1.] How does dependence between neighbouring sites change the graph that a structure learner returns?
+\item[RQ2.] If the part of each column that its neighbours explain is removed first, when does the learner return the true graph? When it does not, does keeping the removed part as additional columns restore the true graph?
+\item[RQ3.] On real data, which relations does the method find, and which of them remain when the settings of the analysis change?
+\end{description}
+
+Together the three questions ask one thing: under what conditions does splitting each column by its own spatial model preserve, restore or fail to restore the graph inside a site? The answer is expected to be a set of conditions, not a recommendation to filter. A failure under stated conditions is a result, not a setback: the thesis is designed so that a counterexample or a stated limit answers a question as well as a proof does.
+
+\subsection{Objectives}
+\label{sec:objectives}
+
+The general objective is to determine, for a defined class of spatial models, when PC and GES return the graph inside a site from the tables $Y$, $L$ and $\LF$, and to show what the method finds on one real table. The specific objectives are:
+
+\begin{enumerate}[label=\arabic*.]
+\item to define the generating model, the target graph and the three tables precisely, so that the operational split and the theoretical split are the same object (Appendix~\ref{app:draft});
+\item to derive how spatial dependence changes the covariance that both learners read, and to separate the loss of calibration from a change of the graph (RQ1);
+\item to prove a condition under which the local parts alone return the true graph, and to give a counterexample when the condition fails (RQ2, first half);
+\item to attempt a proposition for the joint table $\LF$, or to state its limit with a counterexample (RQ2, second half);
+\item to measure, in a simulation study with known graphs, how often each table returns the true graph, first with exact filters and then with estimated filters, against predictions fixed before the first run (RQ1 and RQ2);
+\item to apply the method to establishment counts in Philippine cities and municipalities and to report the relations that pass four robustness checks, without a causal claim (RQ3).
+\end{enumerate}
+
+\subsection{Significance}
+
+\textbf{For methodology.} The result is meant to be a conditional guide for anyone who runs PC or GES on spatial data: when the dependence only breaks the tests, recalibrate them; when it moves the graph and no field part acts on a local part, the local parts may be enough; when a field part acts on a local part, keep the field parts too, with the open questions stated. The guide keeps a calibration problem apart from a structural problem; Section~\ref{sec:lit} shows which of the two each strategy of earlier work addresses.
+
+\textbf{For the fields that collect such tables.} Ecology, environmental health, hydrology and regional economics all collect one cross-section with a network between the sites, often without a time dimension. The thesis addresses that setting directly, with the network-based weights that these fields need (Section~\ref{sec:weights}).
+
+\textbf{For practice.} The method is implemented in an open package (\texttt{sfsl}). Its per-column spatial model is checked against the maximum likelihood estimator of PySAL \citep{ReyAnselin2007}, and it runs PC and GES on the joint table.
+
+\subsection{Scope and limitations}
+\label{sec:scope}
+
+\begin{itemize}
+\item \textbf{Model class.} Linear Gaussian equations, a known neighbour matrix $W$, and one graph that is the same in every site. Non-Gaussian and nonlinear models are outside the scope.
+\item \textbf{Target.} The skeleton of the within-site graph (its edges without directions) is the primary target. Directions are reported only where the completed partially directed acyclic graph (CPDAG) compels them.
+\item \textbf{Learners.} PC and GES with the BIC score. Learners for hidden common causes, such as FCI, are not studied.
+\item \textbf{Spatial step.} One spatial Durbin model per column, with no other column of the table in it. A joint estimator of the spatial parameters and the graph is not developed. Estimating the full spatial coefficient matrix of the multivariate form (Lemma~\ref{lem:sdm}(iii), Appendix~\ref{app:draft}) would give a learner a table with the covariance of the true graph in all three cases; it is discussed in Section~\ref{sec:closest}, not implemented.
+\item \textbf{Real data.} The true graph of the application is unknown. The application shows feasibility and the stability of results. It does not validate the method, and it makes no causal claim. Reading its edges as supplier and buyer links remains a hypothesis.
+\end{itemize}
+

@@ -1,0 +1,56 @@
+\section{The run sheet and the planned settings}
+\label{app:runsheet}
+
+Table~\ref{tab:runsheet} is the run sheet: one prediction for every cell of cases, tables and learners. The predictions are statements about the population level and about exact filters. With estimated filters the same cells are run. With $\Gamma=0$, Proposition~\ref{prop:filter}(iii) predicts, to first order, the same rates as with exact filters. In case 3 the per-column models of the columns that receive a field action are misspecified, and the prediction there is only that the rates are lower than with exact filters (open question 4).
+
+\begin{table}[ht]
+\centering\footnotesize
+\caption{The run sheet: one prediction for every cell.}
+\label{tab:runsheet}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}l >{\raggedright\arraybackslash}p{2.9cm} c c c c c c@{}}
+\toprule
+ & & \multicolumn{3}{c}{PC} & \multicolumn{3}{c}{GES, BIC score}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+\multicolumn{2}{@{}l}{Case} & $Y$ & $L$ & $\LF$ & $Y$ & $L$ & $\LF$\\[2pt]
+\midrule
+1 & one strength for all columns & tests fail & right & right & scores fail & right & right\\[3pt]
+2 & a strength per column & graph moves & right & right & graph moves & right & right\\[3pt]
+3 & a field part acts on a local part & graph moves & false edge & right$^{*}$ & graph moves & false edge & right$^{*}$\\
+\bottomrule
+\end{tabular}
+
+\vspace{0.4em}
+\begin{minipage}{\textwidth}\footnotesize
+\emph{right}: the true skeleton is returned by an oracle learner, and in samples at a rate within three Monte Carlo standard errors of the benchmark with independent rows. \emph{tests fail}, \emph{scores fail}: the graph does not move, but the rows are dependent, so tests and scores are not calibrated, and the sample rate falls below the benchmark. \emph{graph moves}: the population graph is not the true graph. \emph{false edge}: the population graph has an edge between local parts that the true graph does not have. $^{*}$Expected, but the proof is open: these runs measure it. Case 3 is run with one strength and with a strength per column. Its prediction \emph{false edge} is for field actions like that of Example~\ref{ex:case3}, which carry the value of a column to another column at the same site; an action that does not (Appendix~\ref{sec:results}) is predicted \emph{right} on $L$. At a value of $\gamma$ where a marginal covariance cancels (Example~\ref{ex:case3}), the skeleton of $L$ is right and a collider is false. In the designs with random field actions, the population level of each cell says which kind it is.
+\end{minipage}
+\end{table}
+
+\textbf{Exact and estimated filters.} An exact filter is built from the true $\rho_j$ and $W$, not estimated. An estimated filter is fitted to one column at a time; no other column of the table is in its model, so no graph is assumed.
+
+\subsection*{Planned settings of the application}
+
+The settings below are planned. They are fixed, with the data year, the unit list and the transform, before any graph is looked at.
+
+\begin{table}[ht]
+\centering\small
+\caption{Planned settings of the application.}
+\label{tab:constants}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.2cm} X@{}}
+\toprule
+Setting & Planned value\\
+\midrule
+Transform & $\log(1+\text{count})$ for every column\\
+Covariates & log population and log land area, with their neighbours' averages, in every per-column model\\
+Context node & log population, given to the learner with no arrows into it\\
+Radius grid & a grid of candidate radii in kilometres, for example 10, 20, \dots, 100; extended if a selected radius lies on its boundary\\
+Radius choice & per column, the radius whose model has the best BIC\\
+PC & order-independent; Fisher's $z$ at $\alpha=0.01$\\
+GES & BIC score with its standard penalty\\
+Learner settings check & PC at $\alpha=0.001$ and $0.05$; GES with a doubled penalty\\
+Radius check & every selected radius one grid step shorter and one longer; one common radius at every radius of the grid\\
+Aggregation check & industry sections only (18 columns); two size classes (36 columns); compared with the 72-column graphs through a fixed mapping (Section~\ref{sec:app-graphs})\\
+Search restrictions & declared before the run, if needed; restricted searches reported as restricted\\
+\bottomrule
+\end{tabularx}
+\end{table}

@@ -1,0 +1,49 @@
+\section{Symbols and terms}
+\label{app:symbols}
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}p{11.6cm}@{}}
+\toprule
+Symbol or term & Meaning\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+RQ1, RQ2, RQ3 & the three research questions (Section~\ref{sec:questions})\\
+$n$ & number of sites, one row each\\
+$p$ & number of columns, one measured quantity each\\
+$Y$, $y_j$ & the table of observed values; its column $j$\\
+$W$, $w_{ih}$ & neighbour matrix; how much site $h$ counts for site $i$; rows add to one, or are empty for a site no other site reaches\\
+$\rho_j$ & spatial strength of column $j$: the share of its neighbours' average that a site takes\\
+$\beta^x_j$, $\theta^x_j$, $u_j$ & in the spatial model of column $j$: effects of the site's own covariates and of its neighbours' covariates; the shock of that model\\
+$\ell_j$, $L$ & local part of column $j$: what is left after the neighbours' part is removed; the table of local parts\\
+$f_j$, $F$ & field part of column $j$: what the neighbours account for; the table of field parts\\
+$\LF$ & the joint table: local and field parts side by side\\
+$\G$ & the true graph: the directed acyclic graph among the columns inside one site, the same in every site\\
+$\pa_{\G}(j)$ & the parents of column $j$ in $\G$\\
+$\beta_{jk}$, $B$ & effect of column $k$ on column $j$ inside a site; first index the child\\
+$\gamma_{jk}$, $\Gamma$ & strength with which the field part of $k$ acts on the local part of $j$\\
+$\theta_{jk}$ & coefficient of the neighbours' average of $y_k$ in the equation of $y_j$, in the spatial Durbin form; $\theta_{jk}=\rho_k(\gamma_{jk}-\beta_{jk})$\\
+$\Pi$, $E^{*}$ & the spatial coefficient matrix and the innovations of the multivariate form, $Y=WY\Pi^{\top}+E^{*}$ (Lemma~\ref{lem:sdm}(iii), Appendix~\ref{app:draft}); the rows of $E^{*}$ have covariance $\SigG$\\
+$\Gs$ & the graph with an edge $k\to j$ when $\beta_{jk}\neq0$ or $\gamma_{jk}\neq0$\\
+$\SigG$ & the covariance between columns that $\G$ implies; the covariance of one row of $L$ when $\Gamma=0$\\
+$\Sigma_i$ & covariance between columns at site $i$\\
+$M_T$ & pooled second-moment matrix of a table $T$: the average over sites of the covariance at each site; what a learner estimates\\
+$S_T$ & sample covariance of a table $T$\\
+$r_{jk\mid S}$ & partial correlation of columns $j$ and $k$ with the columns in $S$ held fixed\\
+$C$, $c_i$, $\bar c$ & $C=\Phi\Phi^{\top}$ in case 1; its diagonal entry at site $i$; the average of the $c_i$\\
+$\Phi_j$ & $(I-\rho_jW)^{-1}$: the matrix that spreads the local part of column $j$ over the map, $y_j=\Phi_j\ell_j$\\
+$K_{jk}$ & $\tr(\Phi_j^{\top}\Phi_k)/n$\\
+$n_{\mathrm{eff}}$ & effective sample size: the number of independent rows with the same spread of a sample correlation\\
+$\langle x,z\rangle$ & $\tfrac1n\E[x^{\top}z]$, the pooled second moment of two columns\\
+$a_j$, $D_n$ & $\tfrac1n\tr(W\Phi_j)$; the diagonal matrix $\diag\bigl(1-(\hat\rho_j-\rho_j)a_j\bigr)$ that rescales the columns in Proposition~\ref{prop:filter}(iii)\\
+oracle learner & a learner that reads the zero partial correlations of $M_T$ exactly: those of the Gaussian distribution $\mathcal N(0,M_T)$\\
+case 1, 2, 3 & one strength for all columns; a strength per column; a field part acts on a local part\\
+exact filter & split with the true $\rho_j$\\
+estimated filter & split with the maximum likelihood estimate of $\rho_j$ from the column's own model\\
+DAG & directed acyclic graph\\
+CPDAG & completed partially directed acyclic graph: the set of DAGs with the same independences, written as one graph\\
+unshielded collider & a collider $j\to m\leftarrow k$ whose parents $j$ and $k$ are not adjacent\\
+PC & the constraint-based learner named after Peter Spirtes and Clark Glymour\\
+GES & greedy equivalence search, a score-based learner\\
+BIC & Bayesian information criterion\\
+\end{longtable}

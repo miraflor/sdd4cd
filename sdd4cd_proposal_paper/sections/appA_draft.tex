@@ -1,0 +1,224 @@
+\section{Draft calculations}
+\label{app:draft}
+
+This appendix collects the formal model of the thesis and the calculations made so far: the definitions of the generating model, the three cases, the target, the tables and the two effects; the lemmas, propositions and examples behind Section~\ref{sec:enough}; the status of each; the open questions; and the evidence in samples. They are drafts. The thesis completes, checks and extends them (Section~\ref{sec:proofs}). Their derivations are in Appendix~\ref{app:derivations}. The numbers quoted for the running example are exact population values, computed by scripts that accompany this proposal.
+
+\subsection{The generating model}
+\label{sec:model}
+
+\textbf{How do the columns of one site depend on each other and on the neighbours?} The model has one directed acyclic graph $\G$ inside every site, a spatial strength for each column, and possible actions of a field part on a local part.
+
+\begin{definition}[generating model]\label{def:model}
+For each column $j=1,\dots,p$ there are three vectors in $\mathbb R^n$, one entry per site: the local part $\ell_j$, the field part $f_j$ and the observed column $y_j$. They satisfy
+\begin{align}
+y_j&=\rho_jWy_j+\ell_j, \label{eq:gen-y}\\
+\ell_j&=\sum_{k\neq j}\beta_{jk}\,\ell_k+\sum_{k\neq j}\gamma_{jk}\,f_k+\varepsilon_j,\qquad \varepsilon_j\sim\mathcal N(0,\sigma_j^2I_n), \label{eq:gen-l}
+\end{align}
+so that
+\[ y_j=(I-\rho_jW)^{-1}\ell_j,\qquad f_j=y_j-\ell_j=\rho_jWy_j, \]
+with $|\rho_j|<1$, $\varepsilon_1,\dots,\varepsilon_p$ independent, $\beta_{jk}\neq0$ exactly when $k\to j$ is an edge of $\G$, and $\gamma_{jk}$ the strength with which the field part of column $k$ acts on the local part of column $j$. Collect the coefficients in $B=[\beta_{jk}]$, $\Gamma=[\gamma_{jk}]$ (zero diagonals) and $R=\diag(\rho_1,\dots,\rho_p)$. When $\rho_k=0$ the field part $f_k$ is zero, and $\gamma_{jk}$ is set to zero for every $j$: a field part that is zero acts on nothing.
+\end{definition}
+
+Read at one site $i$, equation~\eqref{eq:gen-l} says $\ell_{ij}=\sum_k\beta_{jk}\ell_{ik}+\sum_k\gamma_{jk}f_{ik}+\varepsilon_{ij}$: the local part of a column at a site is explained by the local parts of its parents at the same site, by field parts at the same site, and by a shock of its own. Exogenous covariates are left out of the theory. In the application they enter every per-column model (Section~\ref{sec:app-model}).
+
+Write $\Gs$ for the graph with an edge $k\to j$ whenever $\beta_{jk}\neq0$ or $\gamma_{jk}\neq0$. When $\Gs$ is acyclic, the system is solved column by column in an order of $\Gs$. When $\Gs$ has a cycle, the model requires that the stacked system has a unique solution; for an equilibrium reading, the spectral radius of its feedback operator must be below one.
+
+The running example of this proposal uses the model with $\G$ the chain $A\to B\to C$, $\beta=0.8$ on both edges, unit shock variances, a $30\times30$ grid of sites with $W$ the average over the four (or fewer) adjacent sites, and, in case 3, $\gamma_{CA}=0.8$: the field part of $A$ acts on the local part of $C$, although $A$ is not a parent of $C$. Definition~\ref{def:model} allows the field part of any column to act on a local part, not only the field part of a parent.
+
+\subsection{The model as a spatial Durbin system}
+\label{app:draft-sdm}
+
+\begin{lemma}[the same model as a spatial Durbin system]\label{lem:sdm}
+\begin{enumerate}[label=(\roman*)]
+\item Under Definition~\ref{def:model}, every column satisfies
+\begin{equation}
+y_j=\rho_jWy_j+\sum_{k\neq j}\beta_{jk}\,y_k+\sum_{k\neq j}\theta_{jk}\,Wy_k+\varepsilon_j,\qquad \theta_{jk}=\rho_k\,(\gamma_{jk}-\beta_{jk}).
+\label{eq:msdm}
+\end{equation}
+Conversely, a system of the form~\eqref{eq:msdm} with every $\rho_k\neq0$ is Definition~\ref{def:model} with $\gamma_{jk}=\beta_{jk}+\theta_{jk}/\rho_k$.
+\item With the convention of Definition~\ref{def:model} that $\gamma_{jk}=0$ when $\rho_k=0$, no field part acts on a local part ($\Gamma=0$) exactly when $\theta_{jk}=-\rho_k\beta_{jk}$ for all $j\neq k$. Without that convention the condition is $\rho_k\gamma_{jk}=0$ for all $j\neq k$. With one $\rho$ for all columns this is the common-factor restriction $\theta=-\rho\beta$ of \citet{Burridge1981}.
+\item With $Y=[y_1,\dots,y_p]$ and $E=[\varepsilon_1,\dots,\varepsilon_p]$, the system is the multivariate spatial autoregression
+\begin{equation}
+Y=WY\,\Pi^{\top}+E^{*},\qquad \Pi^{\top}=R+R\,\Gamma^{\top}(I-B^{\top})^{-1},\qquad E^{*}=E\,(I-B^{\top})^{-1},
+\label{eq:msar}
+\end{equation}
+whose innovations $E^{*}$ have independent rows with covariance $\SigG$ of~\eqref{eq:sigG}. When every $\rho_j\neq0$, the matrix $\Pi$ is diagonal exactly when $\Gamma=0$.
+\end{enumerate}
+\end{lemma}
+
+Part (ii) writes the condition ``no field part acts on a local part'' in the coefficients of a spatial Durbin system: the neighbour term of a parent must cancel exactly the share that the parent took from its own neighbours. Part (iii) places the model inside the class of \citet{YangLee2017} and \citet{Hermes2025} (Section~\ref{sec:closest}).
+
+\subsection{The three cases and the target}
+\label{sec:target}
+
+\begin{definition}[the three cases]\label{def:cases}
+Case 1: $\Gamma=0$ and one spatial strength for all columns, $\rho_j=\rho$. Case 2: $\Gamma=0$ and a strength per column. Case 3: $\Gamma\neq0$, a field part acts on a local part, with one strength or with a strength per column (Figure~\ref{fig:case3}).
+\end{definition}
+
+
+\begin{definition}[target]\label{def:target}
+The target is the within-site graph $\G$ of Definition~\ref{def:model}: the graph among the columns inside one site, the same in every site. The primary target is its skeleton. Its CPDAG is the target for directions.
+\end{definition}
+
+\begin{assumption}[structure]\label{ass:struct}
+$\G$ is acyclic. The shocks are Gaussian with mean zero and independent across sites and columns; in particular, no hidden variable acts on two columns at the same site. The covariance $\SigG=(I-B)^{-1}\diag(\sigma_1^2,\dots,\sigma_p^2)(I-B)^{-\top}$ is faithful to $\G$.
+\end{assumption}
+
+An edge $k\to j$ of $\G$ has a precise meaning. If the local part of column $k$ at site $i$ is set to a value by an intervention, the local part of column $j$ at site $i$ changes directly by $\beta_{jk}$ times the change. The observed column $y_j$ then changes over the whole map, because $y_j=(I-\rho_jW)^{-1}\ell_j$ spreads the change to the neighbours and back. The full system over sites and columns can therefore contain cycles through $W$ even though $\G$ is acyclic; $\G$ is its within-site part. The thesis recovers the skeleton and the CPDAG of $\G$. It does not estimate the size of any effect.
+
+\subsection{The operational split}
+\label{app:draft-split}
+
+\begin{definition}[filters and tables]\label{def:tables}
+The \emph{exact filter} uses the true $\rho_j$ (and $\theta^x_j$) in~\eqref{eq:split}; the \emph{estimated filter} uses the maximum likelihood estimates. The tables given to the learner are $Y=[y_1,\dots,y_p]$; $L=[\ell_1,\dots,\ell_p]$, filtering alone; and $\LF=[\ell_1,\dots,\ell_p,f_1,\dots,f_p]$, both parts kept. A column of $F$ that is zero (for example when $\rho_j=0$ and there are no covariates) is removed from $\LF$ and reported.
+\end{definition}
+
+\begin{lemma}[the operational split is the generating split]\label{lem:same}
+Without covariates, the exact filter returns the local and field parts of Definition~\ref{def:model}: $(I-\rho_jW)\,y_j=\ell_j$ and $\rho_jWy_j=f_j$, for every $\Gamma$.
+\end{lemma}
+
+The lemma is immediate from~\eqref{eq:gen-y}, and it answers a question that a reader may ask: whether the theory and the operational method split the column in the same way. They do, by construction: the theory is stated for the per-column filter, not for a spatial Durbin model with other columns as regressors. What differs between the cases is whether the per-column \emph{estimate} of $\rho_j$ is right. When $\Gamma=0$ it is consistent (Proposition~\ref{prop:filter}). When a field part acts on the local part of a column, the per-column model of that column is misspecified: its innovations are no longer independent across sites, and the estimate generally settles at a value other than $\rho_j$. A column that receives no field action keeps a correctly specified model. In the ring example of Appendix~\ref{sec:evidence}, three columns in a chain with true strength $0.6$, the estimates were $0.810$ and $0.922$ for the two child columns. Fitting each column with all other columns and their neighbours' averages as regressors does not repair this, because the regressors then include descendants that contain the column's own shock; in the same example, at 20,000 locations, it gave $0.277$ and $0.303$ for the first two columns. The model of a column is correctly specified when its regressors are those of Lemma~\ref{lem:sdm}(i), the columns of its parents and the neighbours' averages of its parents and of the columns whose field parts act on it, and the system has no feedback; these columns are not known before the graph is learned.
+
+\subsection{What a learner reads, and the two effects}
+\label{sec:effects}
+
+A learner computes the sample covariance $S_T$ of the table $T$ it is given (Section~\ref{sec:shared}). Its population counterpart for spatial data is the pooled second-moment matrix
+\begin{equation}
+M_T=\tfrac1n\E\bigl[T^{\top}T\bigr],
+\label{eq:pooled}
+\end{equation}
+the average over sites of the covariance at each site. An \emph{oracle learner} reads the zero partial correlations of $M_T$, for all sets $S$. These are the zero partial correlations of the Gaussian distribution $\mathcal N(0,M_T)$, the distribution that PC's test and the BIC of GES assume; they are not, in general, the conditional independences of a row taken from a site chosen at random, whose distribution is the mixture of the $\mathcal N(0,\Sigma_i)$. As $n\to\infty$, PC with a level $\alpha$ that decreases to zero at a suitable rate, and GES with the BIC score, are expected to return the graph of the oracle learner when $S_T$ converges to $M_T$ with errors of order $n^{-1/2}$, that is, when $n/n_{\mathrm{eff}}$ stays bounded. The thesis states this precisely; Appendix~\ref{app:lln} shows the rate for case 1, where the condition is $\tr(C^2)/\tr(C)^2=O(1/n)$ with $C=(I-\rho W)^{-1}(I-\rho W)^{-\top}$. When the columns are centred, each matrix $(I-\rho_jW)^{-1}$ that spreads a column over the map is multiplied on the left by the centring matrix $I-\tfrac1n\mathbf 1\mathbf 1^{\top}$, and the traces in the formulas of this appendix become traces with that matrix. For the examples of this proposal the conclusions do not change: on the grid of the running example, $\kappa_A$ of Example~\ref{ex:case3} is $0.4789$ with centring and $0.4889$ without. In general a centred trace needs its own check: on a $2\times2$ grid with $\rho_A=0.9$ the centred $\kappa_A$ is negative ($-0.118$).
+
+\begin{definition}[the two effects]\label{def:effects}
+For a table $T$, \emph{the graph moves} when the zero partial correlations of $M_T$ between target columns, over all sets $S$, are not those of $\SigG$; for $\LF$ the target columns are the local parts. A moved graph can change the skeleton, or only the directions. \emph{The calibration fails} when, under a zero partial correlation of $M_T$, the sampling distribution of the test statistic, or of a score difference, is not the one the learner assumes: $\sqrt{n-|S|-3}\,z\sim\mathcal N(0,1)$ for Fisher's test, and a penalty of $\tfrac12\log n$ per parameter for the BIC. The two effects can occur together.
+\end{definition}
+
+With dependent rows the usual calibration generally fails, and its direction depends on the covariance. In case 1 the variance of the test statistic for a true zero is multiplied by $n/n_{\mathrm{eff}}\ge1$ (Proposition~\ref{prop:calib}), so the test rejects too often. With strengths of opposite sign the factor can be below one: for two independent columns with strengths $0.9$ and $-0.9$ on the grid of the running example it is $0.16$, and the test rejects too rarely. Whether the graph moves is the structural question.
+
+\subsection{Results so far}
+\label{sec:results}
+
+\begin{proposition}[case 1: the graph does not move]\label{prop:case1}
+Let $\Gamma=0$ and $\rho_j=\rho$ for all $j$. Write $\Phi=(I-\rho W)^{-1}$, with entries $\phi_{ih}$, and $C=\Phi\Phi^{\top}$.
+\begin{enumerate}[label=(\roman*)]
+\item The covariance between the columns at site $i$ is $\Sigma_i=c_i\,\SigG$, with $c_i=C_{ii}=\sum_h\phi_{ih}^2>0$.
+\item The pooled matrix is $M_Y=\bar c\,\SigG$, with $\bar c=\tr(C)/n$.
+\item Every partial correlation of $M_Y$, for every pair and every set $S$, equals that of $\SigG$. An oracle PC returns the CPDAG of $\G$.
+\item For every DAG $\mathcal H$, the maximised Gaussian log-likelihood of $\mathcal H$ computed from $M_Y$ differs from the one computed from $\SigG$ by $-\tfrac{np}{2}\log\bar c$, which does not depend on $\mathcal H$. The population BIC ranks all graphs as under $\SigG$, and GES with exact scores returns the CPDAG of $\G$.
+\end{enumerate}
+\end{proposition}
+\status{Proved (Appendix~\ref{app:case1}). On the grid of the running example with $\rho=0.9$: $\bar c=4.31$, with $c_i$ from $3.93$ to $7.22$ (border and middle of the map differ); the difference in (iv) is the same for all 25 DAGs on three columns. The statement is about population quantities. The sample covariance of $Y$ is not exactly proportional to $\SigG$; Proposition~\ref{prop:calib} is about the sample.}
+
+\begin{proposition}[case 1: the calibration fails by a computable factor]\label{prop:calib}
+Under the conditions of Proposition~\ref{prop:case1}, let $r_{jk\mid S}=0$ in $\SigG$. To first order, the sample partial correlation $\hat r_{jk\mid S}$ computed from $Y$ has variance $\tr(C^{2})/\tr(C)^{2}$ instead of $1/n$. Fisher's statistic $\sqrt{n-|S|-3}\,z$ then has variance about $n/n_{\mathrm{eff}}$ with $n_{\mathrm{eff}}=\tr(C)^2/\tr(C^{2})\le n$, the same factor for every set $S$; equality holds only when $C$ is a multiple of the identity. When every site has the same variance, $n_{\mathrm{eff}}$ is formula~\eqref{eq:neff} of Section~\ref{sec:lit-tests}.
+\end{proposition}
+\status{First-order derivation drafted (Appendix~\ref{app:calib}); a statement with explicit remainder terms is part of RQ1. On the grid with $\rho=0.9$: $n_{\mathrm{eff}}\approx109$ for $n=900$ (formula~\eqref{eq:neff}, which ignores the difference between border and middle sites, gives 111), and a test at level $0.05$ rejects a true zero about 49\% of the time. For the BIC, an unneeded edge raises the score when $n\hat r^2>\log n$; with $n\hat r^2\approx(n/n_{\mathrm{eff}})\chi^2_1$ this happens with probability about $0.36$ instead of about $0.01$, so GES adds edges too. Unlike a test at a fixed level, the BIC comparison stays consistent while $n/n_{\mathrm{eff}}$ is bounded, because its threshold $\log n$ grows with $n$: with the factor $8.2$ the probability is $0.29$ at 10,000 sites and $0.19$ at one million. For GES the excess of edges is therefore a finite-sample effect that shrinks slowly; for PC at a fixed level it does not shrink.}
+
+\begin{example}[case 2: the graph moves in $Y$, not in $L$]\label{ex:case2}
+Let $\Gamma=0$ and write $\Phi_j=(I-\rho_jW)^{-1}$ for the matrix that spreads column $j$ over the map. Then $M_Y=\SigG\circ K$, the entrywise product with $K_{jk}=\tr(\Phi_j^{\top}\Phi_k)/n$. For the chain $A\to B\to C$, the conditional covariance of $A$ and $C$ given $B$ in $M_Y$ is
+\begin{equation}
+[\SigG]_{AC}\Bigl(K_{AC}-\frac{K_{AB}K_{BC}}{K_{BB}}\Bigr),
+\label{eq:case2}
+\end{equation}
+which is zero when the three strengths are equal (case 1). It is also zero when the strength of $B$ equals that of $A$ or of $C$, because then two of the matrices $\Phi_j$ coincide. On the grid with strengths $0.95$, $0.5$ and $0.9$, the partial correlation of $A$ and $C$ given $B$ is $0.213$ in $M_Y$: an oracle learner keeps the false edge $A-C$. With $0.3$, $0.6$ and $0.9$ it is $-0.057$. In $M_L$ it is exactly zero.
+\end{example}
+\status{Computed exactly (Appendix~\ref{app:case2}). A general characterisation of which zeros of $\SigG$ survive in $\SigG\circ K$ is part of RQ1.}
+
+\begin{proposition}[no field part acts on a local part: filtering alone is enough]\label{prop:filter}
+Let $\Gamma=0$, with one strength or a strength per column.
+\begin{enumerate}[label=(\roman*)]
+\item With exact filters, the rows of $L$ are independent draws from $\mathcal N(0,\SigG)$. Hence $M_L=\SigG$, the graph does not move, and the consistency results for PC and GES with independent rows apply to $L$ without change.
+\item Each column $y_j$ is a spatial autoregressive process~\eqref{eq:sar} with independent innovations of variance $[\SigG]_{jj}$. The per-column model is therefore correctly specified, and under the conditions of \citet{Lee2004} its maximum likelihood estimate $\hat\rho_j$ is consistent.
+\item With estimated filters, $\hat\ell_j-\ell_j=-(\hat\rho_j-\rho_j)\,Wy_j$, and $S_{\hat L}-S_L\to0$ in probability; the population target is unchanged. If moreover $\hat\rho_j-\rho_j=O_p(n^{-1/2})$ for every $j$, then to first order the error only rescales the columns:
+\[ S_{\hat L}=D_n\,S_L\,D_n+O_p(n^{-1}),\qquad D_n=\diag\bigl(1-(\hat\rho_j-\rho_j)\,a_j\bigr),\qquad a_j=\tfrac1n\tr(W\Phi_j). \]
+A rescaling of the columns changes no partial correlation, so $\hat r_{jk\mid S}(\hat L)-\hat r_{jk\mid S}(L)=O_p(n^{-1})$, and Fisher's statistic on $\hat L$ has the same first-order null distribution as on $L$.
+\end{enumerate}
+\end{proposition}
+\status{(i) and (ii) proved (Appendix~\ref{app:filter}). (iii): first-order derivation for fixed $p$ and no covariates (Appendix~\ref{app:filter}); the remainder terms are to be bounded. The cancellation was pointed out in an independent review of this proposal. A simulation supports it (Appendix~\ref{app:filter}), and so does Table~\ref{tab:evidence}: with no field action, PC returned the chain from $L$ in 95.0\% of data sets with exact filters and in 95.0\% with estimated filters. Open: the remainder in finite samples, covariates, and case~3, where the per-column model is misspecified.}
+
+\begin{example}[case 3: a false edge in $Y$ and in $L$, none in $\LF$]\label{ex:case3}
+Let $\G$ be the chain $A\to B\to C$ with coefficients $\beta$ and $\beta'$, let $A$ be a root with $\ell_A=\varepsilon_A$, and let the field part of $A$ act on the local part of $C$ with strength $\gamma$. With exact filters:
+\begin{enumerate}[label=(\roman*)]
+\item In $M_L$ the partial covariance of $\ell_A$ and $\ell_C$ given $\ell_B$ is
+\begin{equation}
+\gamma\,\kappa_A\,\frac{\sigma_B^2}{\beta^2\sigma_A^2+\sigma_B^2},\qquad \kappa_A=\frac{\sigma_A^2}{n}\,\tr\bigl(\rho_AW(I-\rho_AW)^{-1}\bigr).
+\label{eq:case3}
+\end{equation}
+For $\rho_A>0$ and a non-negative $W$ with at least one pair of mutual neighbours, $\kappa_A>0$. Then for every $\gamma\neq0$ the local parts of $A$ and $C$ are dependent given $\ell_B$, and filtering alone fails. The skeleton keeps the false edge $A-C$ unless the marginal covariance $\beta'\beta\sigma_A^2+\gamma\kappa_A$ is also zero, which happens at the single value $\gamma=-\beta'\beta\sigma_A^2/\kappa_A$; there an oracle PC removes $A-C$ with the empty set and orients the false collider $A\to B\leftarrow C$.
+\item In $M_{\LF}$, $\ell_A$ and $\ell_C$ are uncorrelated given $\{\ell_B,f_A\}$: keeping the field parts removes the false edge.
+\end{enumerate}
+On the grid with $\rho=0.9$ and $\beta=\beta'=\gamma=0.8$, the partial correlation of $A$ and $C$ given $B$ is $0.710$ in $M_Y$ and $0.196$ in $M_L$, and the partial correlation of $\ell_A$ and $\ell_C$ given $\{\ell_B,f_A\}$ is zero. With strengths $0.95$, $0.5$ and $0.9$ the pattern is the same. At $\gamma=-1.309$ on the same grid, $\ell_A$ and $\ell_C$ are uncorrelated in $M_L$ but have partial correlation $-0.227$ given $\ell_B$, and in $M_Y$ the false edge stays (partial correlation $-0.728$ given $B$).
+\end{example}
+\status{Proved for the example (Appendix~\ref{app:case3}). It shows that filtering alone is not always enough.}
+
+The condition of Proposition~\ref{prop:filter} is sufficient, not necessary: a field part that acts on a local part does not always leave a false edge. In a ring example from preliminary work (the chain $A\to B\to C$ with $\beta=1$ and $\rho_j=0.6$ on a ring, each site giving weight $\tfrac12$ to each of its two neighbours), the field part of a parent acts on the local part of its child. When this happens on one edge only, either edge, the pooled partial correlation of the local parts of $A$ and $C$ given $B$ is still exactly zero. When it happens on both edges, it is $-0.096$ on the local parts and $-0.131$ on the original columns (computed exactly). When only the field part of $B$ acts on $C$, what it brings into the local part of $C$ is the local part of $B$ at the site itself, which the learner holds fixed, and at other sites, which are independent of the row. When the field part of $A$ also acts on $B$, the local part of $A$ at a site travels to the neighbours through the field part of $A$, enters the local part of $B$ there, and returns through the field part of $B$ into the local part of $C$, without passing through the local part of $B$ at that site. In Example~\ref{ex:case3} the same happens in one step: the field part of $A$ contains the local part of $A$ at the site itself. A false edge appears when a field part that acts on a local part carries the value of another column at the same site by a path that avoids the local parts that separate the two. Making this statement precise is part of RQ2 (Section~\ref{sec:proofs}).
+
+\begin{attempt}[the joint table returns the skeleton between the local parts]\label{att:joint}
+Assume that $\Gs$ is acyclic and that the filters are exact. For each column $j$, let $S_j=\{\ell_k:k\in\pa_{\G}(j)\}\cup\{f_k:\gamma_{jk}\neq0\}$.
+\begin{enumerate}[label=(\roman*)]
+\item For every column $m$ that is not a descendant of $j$ in $\Gs$, $\ell_j$ is uncorrelated in $M_{\LF}$ with $\ell_m$ and with $f_m$, given $S_j$.
+\item Hence every pair of columns that is not adjacent in $\G$ has a separating set in $\LF$ made of variables that act directly on one of the two local parts.
+\item If, in addition, the local parts of every pair adjacent in $\G$ stay dependent given every set of other columns of $\LF$, and $\ell_j$ stays dependent on every member of $S_j$ in the same sense, then an oracle PC run on $\LF$ returns the skeleton of $\G$ among the local parts.
+\end{enumerate}
+\end{attempt}
+\status{Argument drafted for (i) and (ii) (Appendix~\ref{app:joint}). In preliminary work the argument was written for field parts of parents only; here it is stated for field parts of any column. The dependence condition in (iii) is assumed, not proved. The rest of the joint graph is not claimed: a local part is typically joined to its own field part, because a site's value returns to it through its neighbours, and field parts are joined among themselves because they average the same neighbours.}
+
+\subsubsection*{Open questions}
+\label{sec:open}
+\begin{enumerate}[label=\arabic*.]
+\item \textbf{Is acyclicity of $\Gs$ needed?} In a first example with a cycle, where the field part of $C$ acts on the local part of $A$ while $A\to B\to C$, the local parts of $A$ and $C$ were still exactly uncorrelated in $\LF$ given $\{\ell_B,f_C\}$ on the grid. Whether this holds in general is open. The thesis may end with a stated limit here.
+\item \textbf{GES on the joint table.} The columns of $\LF$ are not generated by a DAG over themselves: field parts share common causes at the neighbouring sites that are not in the table. The consistency results for GES therefore do not apply to $\LF$. GES on $\LF$ is the learner of the application, so what it returns on the local block must be measured.
+\item \textbf{Directions.} Which compelled directions among the local parts survive in $\LF$ is open; the attempted proposition is stated for the skeleton.
+\item \textbf{Estimated filters when $\Gamma\neq0$.} The per-column model of a column that receives a field action is misspecified, so its estimate generally settles at a value other than $\rho_j$, and the error in a column's own filter stays in its local part. The joint table does not repair it: $\hat L+\hat F=Y$ for any estimate. In the ring example of Appendix~\ref{sec:evidence}, with 2,000 locations and 200 data sets, PC found the true chain among the local parts in 87.5\% of data sets with the joint table and estimated filters, against 24.5\% with the local parts only.
+\item \textbf{Finite-sample calibration} of tests and scores on $\hat L$ and on $\LF$. With $\Gamma=0$, Proposition~\ref{prop:filter}(iii) gives the first-order answer for $\hat L$. The size of the remainder, case~3, and $\LF$ are open; the rows of $\LF$ remain dependent, because the field parts are smooth over the map by construction.
+\end{enumerate}
+
+Table~\ref{tab:status} summarises the status of each result. Appendix~\ref{sec:evidence} adds the evidence in samples that is already in place.
+
+\begin{table}[ht]
+\centering\small
+\caption{Status of the theoretical results. Population: statements about $M_T$. Sample: statements about $S_T$.}
+\label{tab:status}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.3cm} l l >{\raggedright\arraybackslash}X@{}}
+\toprule
+Result & RQ & Level & Status\\
+\midrule
+Proposition~\ref{prop:case1} & RQ1 & population & proved: graph intact in case 1; BIC shifted by a constant\\
+Proposition~\ref{prop:calib} & RQ1 & sample & first-order derivation; remainder terms to be bounded\\
+Example~\ref{ex:case2} & RQ1 & population & computed: graph moves in $Y$ in case 2\\
+Proposition~\ref{prop:filter} & RQ2, first half & population, estimator & proved (i, ii); (iii) to first order: tests on $\hat L$ keep the null distribution of tests on $L$; remainder open\\
+Example~\ref{ex:case3} & RQ2, first half & population & proved: in case 3 a false edge in $Y$ and $L$; at one value of $\gamma$ the false edge in $L$ becomes a false collider\\
+Attempted proposition~\ref{att:joint} & RQ2, second half & population & argument drafted for acyclic $\Gs$; dependence condition assumed; open questions 1--5\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Evidence in samples so far}
+\label{sec:evidence}
+
+Preliminary simulations on the ring example are collected in Table~\ref{tab:evidence}. The learner is SGS, which tests every conditioning set, or the order-independent PC, with Fisher's $z$-test at the 5\% level; on 1,200 further data sets PC returned the same graph as SGS. The setting is one example with one choice of parameters, so the table illustrates the predictions of the run sheet (Table~\ref{tab:runsheet}); it does not test them.
+
+\begin{table}[ht]
+\centering\small
+\caption{Share of data sets in which the learner returns the true chain $A-B-C$ (skeleton). The ring example: $\beta=1$, $\rho_j=0.6$, unit variances. Upper part: SGS, exact filters, 400 data sets per line. Lower part: PC, 2,000 sites, 200 data sets per line. In every other data set the learner returned the chain with the false edge $A-C$.}
+\label{tab:evidence}
+\begin{tabular}{@{}l l r r r@{}}
+\toprule
+Field part of the parent acts on the child & Sites & $Y$ & $L$ & $\LF$\\
+\midrule
+on no edge (case 1) & 500 & 87.5\% & 96.8\% & \\
+ & 2,000 & 81.5\% & 94.5\% & \\
+on the edge $B\to C$ only & 500 & 87.8\% & 93.5\% & \\
+ & 2,000 & 86.8\% & 95.0\% & \\
+on both edges (case 3, one strength) & 500 & 22.2\% & 49.0\% & \\
+ & 2,000 & 0.0\% & 1.2\% & \\
+\midrule
+on no edge, exact filters & 2,000 & & 95.0\% & 97.5\%\\
+on no edge, estimated filters & 2,000 & & 95.0\% & 96.5\%\\
+on both edges, exact filters & 2,000 & & 1.0\% & 96.5\%\\
+on both edges, estimated filters & 2,000 & & 24.5\% & 87.5\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Read against the run sheet, the table shows each predicted effect once. In case 1 the population graph of $Y$ is intact, but the test rejects too often, and the true chain is returned in 81.5\% to 87.5\% of data sets instead of about 95\%: the tests fail. The local parts return it at about the level of the test. When the field parts act on both edges, the false edge on $L$ becomes more certain as the number of sites grows (49.0\% of data sets right at 500 sites, 1.2\% at 2,000): more data do not remove it. The joint table returns the chain in 96.5\% of data sets with exact filters, and in 87.5\% with estimated filters, whose per-column models are misspecified (Section~\ref{sec:split}). With no field action, $L$ returned the chain in 95.0\% of data sets with exact and with estimated filters, as Proposition~\ref{prop:filter}(iii) predicts to first order. When the field part acts on the edge $B\to C$ only, no false edge appears, as the population computation above says.

@@ -1,0 +1,964 @@
+% Spatial Durbin Decomposition for Causal Discovery -- thesis proposal slides.
+% The look follows the earlier Beamer deck of this thesis. The content follows the HTML presentation, which is the
+% reference; the formal model and the draft calculations are in the appendix (same numbers as in the proposal).
+% Compile with pdfLaTeX, twice:  pdflatex sdd4cd_proposal_beamer.tex ; pdflatex sdd4cd_proposal_beamer.tex
+\documentclass[11pt,aspectratio=169]{beamer}
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathreplacing}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+% ================= colours, as in the earlier deck =================
+\definecolor{scldeep}{HTML}{0D2342}
+\definecolor{scldark}{HTML}{173A63}
+\definecolor{sclnavy}{HTML}{27537C}
+\definecolor{sclmid}{HTML}{3E669B}
+\definecolor{sclpale}{HTML}{A4C0E5}
+\definecolor{ink}{HTML}{1F2A44}
+\definecolor{localc}{HTML}{3E669B}   % local parts
+\definecolor{fieldc}{HTML}{C05621}   % field parts, spatial terms
+\definecolor{badc}{HTML}{C53030}
+\definecolor{soft}{HTML}{EDF2F9}
+
+\setbeamercolor{title}{fg=scldark}
+\setbeamercolor{structure}{fg=sclnavy}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{block title}{bg=sclpale!45,fg=scldeep}
+\setbeamercolor{block body}{bg=soft}
+\setbeamerfont{block title}{series=\bfseries,size=\small}
+\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+\makeatletter
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip%
+  \hspace*{-\beamer@leftmargin}%
+  \makebox[0pt][l]{\setlength{\fboxsep}{0pt}%
+   \colorbox{scldark}{%
+     \begin{minipage}[c][8mm][c]{\paperwidth}%
+       \hspace*{\beamer@leftmargin}\usebeamerfont{frametitle}{\color{white}\insertframetitle}%
+     \end{minipage}}}%
+  \par\vspace{2mm}%
+}
+\makeatother
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{enumerate items}[default]
+\setbeamertemplate{blocks}[rounded][shadow=false]
+
+% ---- four parts and an appendix: a strip in the footer, and an outline at the start of each part ----
+\newcounter{secnum}\setcounter{secnum}{0}
+\newcommand{\navitem}[2]{\ifnum\value{secnum}=#1\relax{\color{scldark}$\bullet$\,\textbf{#2}}\else{\color{black!30}#2}\fi}
+\newcommand{\navstrip}{\tiny\navitem{1}{Motivation}\hspace{3mm}\navitem{2}{The problem}\hspace{3mm}\navitem{3}{The model}\hspace{3mm}\navitem{4}{Plan}\hspace{3mm}\navitem{5}{Appendix}}
+\newcommand{\outitem}[4]{%
+  \ifnum\value{secnum}=#1\relax
+    \colorbox{scldark}{\parbox{0.86\textwidth}{\color{white}\vspace{1mm}\makebox[38mm][l]{\textbf{#2\enspace #3}}#4\vspace{1mm}}}%
+  \else
+    \colorbox{sclpale!25}{\parbox{0.86\textwidth}{\color{black!55}\vspace{1mm}\makebox[38mm][l]{\textbf{#2\enspace #3}}#4\vspace{1mm}}}%
+  \fi\par\vspace{2.2mm}}
+\newcommand{\outlineframe}{%
+\begin{frame}{Outline}
+\vspace{2mm}
+\centering
+\outitem{1}{1}{Motivation}{tables of sites, and the graph we want}
+\outitem{2}{2}{The problem}{what spatial dependence does to a learner}
+\outitem{3}{3}{The model}{the decomposition, three cases, a simulation}
+\outitem{4}{4}{Plan}{proofs, simulations, Philippine data}
+\outitem{5}{A}{Appendix}{draft calculations; backup}
+\end{frame}}
+\newcommand{\startpart}[2]{\setcounter{secnum}{#1}\section{#2}\outlineframe}
+\newcommand{\rql}[1]{\textbf{\color{fieldc}#1}}
+
+% ---- logos ----
+\newcommand{\logobox}[3]{%
+  \IfFileExists{#1.pdf}{\includegraphics[height=#2]{#1.pdf}}{%
+  \IfFileExists{#1.png}{\includegraphics[height=#2]{#1.png}}{#3}}}
+\newcommand{\sclmark}{\logobox{logos/scl}{4.2mm}{{\color{scldark}\scriptsize\textbf{SCL}}}}
+\setbeamertemplate{footline}{\hspace{4mm}\raisebox{-1.2mm}{\sclmark}\hspace{3mm}\navstrip\hfill{\color{black!40}\scriptsize\insertframenumber\,/\,\inserttotalframenumber}\hspace{4mm}\vspace{2.5mm}}
+
+% ---- notation, as in the proposal ----
+\newcommand{\G}{\mathcal G}
+\newcommand{\Gs}{\mathcal G^{*}}
+\newcommand{\SigG}{\Sigma_{\mathcal G}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\pa}{\operatorname{pa}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\E}{\operatorname{E}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\LF}{[\,L,F\,]}
+\newcommand{\loc}[1]{{\color{localc}#1}}
+\newcommand{\fld}[1]{{\color{fieldc}#1}}
+\newcommand{\smallnote}[1]{{\par\smallskip\scriptsize\color{black!55}#1\par}}
+\newcommand{\status}[1]{\par\smallskip{\small\color{black!70}\textit{Status:} #1\par}}
+
+\tikzset{
+  nd/.style={circle,draw=ink,thick,minimum size=7mm,inner sep=0pt,font=\small},
+  nds/.style={circle,draw=ink,thick,minimum size=5.5mm,inner sep=0pt,font=\scriptsize},
+  ndl/.style={nd,draw=localc,fill=localc!10},
+  ndf/.style={nd,draw=fieldc,fill=fieldc!10},
+  ar/.style={-{Stealth[length=2.2mm]},thick,draw=ink},
+  ed/.style={thick,draw=ink},
+  box/.style={draw=sclmid!55,rounded corners=3pt,fill=sclpale!22,align=center,inner sep=4pt,font=\small},
+  flow/.style={-{Stealth[length=2.6mm]},very thick,draw=sclnavy!65},
+}
+
+\title{Spatial Durbin Decomposition for Causal Discovery}
+\subtitle{Thesis proposal}
+\author{James Matthew Miraflor}
+
+\definecolor{donec}{HTML}{496832}
+
+\begin{document}
+
+\begin{frame}[plain]
+\vspace{8mm}
+\centering
+{\usebeamerfont{title}\usebeamercolor[fg]{title}\LARGE\bfseries Spatial Durbin Decomposition\\[1mm] for Causal Discovery\par}
+\vspace{3mm}
+{\color{sclnavy}\large Thesis proposal\par}
+\vspace{6mm}
+James Matthew Miraflor\\[1mm]
+{\small MS Computer Science\\ Scientific Computing Laboratory, Department of Computer Science\\ College of Engineering, University of the Philippines Diliman\\[1mm] Adviser: Prof.\ Adrian Roy L.\ Valdez\par}
+\vfill
+\logobox{logos/upd}{15mm}{{\color{gray}\footnotesize UP}}\hspace{11mm}
+\logobox{logos/dcs}{15mm}{{\color{gray}\footnotesize Department of Computer Science}}\hspace{11mm}
+\logobox{logos/scl}{14mm}{{\color{gray}\footnotesize Scientific Computing Laboratory}}
+\vspace{3mm}
+\end{frame}
+
+\startpart{1}{Motivation}
+
+\begin{frame}{Data and target}
+\begin{columns}[c]
+\column{0.5\textwidth}
+\[Y=[\,y_1,\dots,y_p\,]\in\mathbb R^{n\times p},\quad W\in\mathbb R^{n\times n}\]
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item rows: $n$ sites; columns: $p$ measured quantities
+\item $W$: who is a neighbour of whom; row $i$ = weights of $i$'s neighbours
+\item question: which columns depend on which, once the others are held fixed?
+\item wanted: a graph $\G$ over the columns
+\end{itemize}
+\smallnote{Application: about 1,600 Philippine towns; 72 columns of establishment counts (18 industry sections $\times$ 4 size classes).}
+\column{0.46\textwidth}
+\centering
+\begin{tikzpicture}[scale=0.85,transform shape]
+  \foreach \r in {0,...,6} \foreach \c in {0,...,3}
+    \fill[sclpale!60] (\c*0.42,-\r*0.27) rectangle ++(0.36,-0.2);
+  \draw[decorate,decoration={brace,amplitude=3pt,mirror}] (-0.1,0.02)--(-0.1,-1.85) node[midway,left=3pt,font=\scriptsize]{$n$ sites};
+  \draw[decorate,decoration={brace,amplitude=3pt}] (0,0.12)--(1.62,0.12) node[midway,above=3pt,font=\scriptsize]{$p$ columns};
+  \node[box,minimum height=9mm] (L) at (3.0,-0.9) {structure\\ learner};
+  \draw[flow] (1.75,-0.9)--(L.west);
+  \node[nds] (a) at (4.75,-0.25) {$A$}; \node[nds] (b) at (4.75,-0.95) {$B$}; \node[nds] (c) at (4.75,-1.65) {$C$};
+  \node[nds] (d) at (5.45,-0.6) {$D$};
+  \draw[ar] (a)--(b); \draw[ar] (b)--(c); \draw[ar] (d)--(b);
+  \draw[flow] (L.east)--(4.35,-0.9);
+\end{tikzpicture}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Unit of observation: one site, five fields}
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item the unit: one site, a place where every column is measured
+\item something carries influence from site to site; what it is differs by field
+\item the rows are not independent: that is where the difficulty starts
+\end{itemize}\medskip
+\centering\scriptsize
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}l l l l@{}}
+\toprule
+Field & One row is & One column is & Network that carries influence\\
+\midrule
+Ecology & a forest plot & a count for one species & wildlife corridors\\
+Microbiome & a sampling point in a sewer & an abundance for one taxon & sewer pipes\\
+Physiology & a region of tissue & a concentration of one molecule & blood vessels\\
+Hydrology & a station on a river & a concentration of one pollutant & the river\\
+Economy & a municipality & a count for one industry & roads and ferries\\
+\bottomrule
+\end{tabular}
+\end{frame}
+
+\begin{frame}{Causal structure learning}
+\begin{columns}[T]
+\column{0.47\textwidth}
+\textbf{Target:} a DAG $\G$ with
+\[P(y_1,\dots,y_p)=\prod_{j=1}^{p}P\bigl(y_j\mid y_{\pa(j)}\bigr)\]
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item identified only up to its CPDAG: same skeleton, same unshielded colliders
+\item no theory, no ordering: the table alone
+\item both learners assume independent rows
+\end{itemize}
+\column{0.5\textwidth}
+\textbf{PC}: drop edge $j$--$k$ when $r_{jk\mid S}=0$ for some $S$
+\[r_{jk\mid S}=\frac{-K_{jk}}{\sqrt{K_{jj}K_{kk}}},\quad K=\bigl(\Sigma_{\{j,k\}\cup S}\bigr)^{-1}\]
+\[\sqrt{n-|S|-3}\;\tfrac12\ln\tfrac{1+\hat r}{1-\hat r}\;\sim\;\mathcal N(0,1)\]
+\textbf{GES}: add, then remove, edges while BIC improves
+\[\log P(\mathcal D\mid\hat{\boldsymbol\theta}_{\G},\G)-\tfrac{\log n}{2}\,\mathrm{Dim}[\G]\]
+\end{columns}\smallskip
+\centering\small Both read the data only through $\hat\Sigma$ $\to$ whatever distorts $\hat\Sigma$ reaches both.
+\end{frame}
+
+\startpart{2}{The problem}
+
+\begin{frame}{Spatial dependence}
+\begin{columns}[T]
+\column{0.5\textwidth}
+Spatial autoregressive column:
+\[y=\rho Wy+\varepsilon\iff y=(I-\rho W)^{-1}\varepsilon\]
+\[\Cov(y)=\sigma^2(I-\rho W)^{-1}(I-\rho W)^{-\top}\]
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item $\rho$: share of the neighbours' average a site takes
+\item every site varies with every other
+\item $\to$ rows not independent: $n$ sites $\neq$ $n$ independent draws
+\end{itemize}
+\column{0.46\textwidth}
+\textbf{Two effects on a learner}
+\begin{enumerate}\setlength{\itemsep}{5pt}
+\item \textbf{the tests fail}\\ {\small tests and scores lose calibration; on its own, the graph is intact}
+\item \textbf{the graph moves}\\ {\small wrong zeros; a wrong graph even with exact tests}
+\end{enumerate}\medskip
+{\small The two can occur together. A method can repair one and not the other $\to$ kept apart throughout.\par}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Range of spatial dependence}
+\begin{columns}[T]
+\column{0.57\textwidth}
+Precision between sites, for one spatial autoregressive column:
+\[\Omega_y=\sigma^{-2}\bigl[\underbrace{I}_{\text{self}}-\underbrace{\rho\,(W+W^{\top})}_{\text{direct neighbours}}+\underbrace{\rho^{2}\,W^{\top}W}_{\text{shared neighbours}}\bigr]\]
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item correlation: every pair of sites varies together, because the shocks reach every site
+\item partial correlation, every other site held fixed: direct neighbours, and sites that share a neighbour
+\item $\Omega_y$ is a graph over sites; the target is a graph over columns; the two are kept apart
+\end{itemize}
+\column{0.39\textwidth}
+\centering
+\begin{tikzpicture}
+  \node[nd] (i) at (0,0) {$i$}; \node[nd] (h) at (1.6,0) {$h$}; \node[nd] (g) at (3.2,0) {$g$};
+  \draw[ed] (i)--(h); \draw[ed] (h)--(g);
+  \draw[ed,fieldc,dashed] (i) to[bend left=50] node[above,font=\scriptsize]{related once $h$ is held fixed} (g);
+  \node[font=\scriptsize,anchor=north] at (1.6,-0.45) {solid: neighbours};
+\end{tikzpicture}\par\medskip
+{\scriptsize Sites $i$ and $g$ are not neighbours. Site $h$ depends on both, so holding $h$ fixed relates $i$ and $g$, as at a collider.\par}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Effect 1: the tests fail}
+\begin{columns}[c]
+\column{0.46\textwidth}
+Two unrelated spatial columns (Clifford et al., 1989):
+\[\Var(\hat r)\approx\frac{\tr(R_1R_2)}{n^{2}},\qquad n_{\mathrm{eff}}=\frac{1}{\Var(\hat r)}\]
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item neighbouring rows repeat each other $\to$ $\hat r$ spreads more than $1/n$
+\item $30\times30$ grid, $\rho=0.9$: $n_{\mathrm{eff}}\approx111$, not 900
+\item test keeps edges that should go
+\item graph unchanged $\to$ a corrected test would repair this
+\end{itemize}
+\column{0.5\textwidth}
+\centering
+{\scriptsize\bfseries How often a 5\% test is wrong, 900 sites\par}
+\begin{tikzpicture}
+\begin{axis}[width=6.4cm,height=4.3cm,ybar,bar width=0.55cm,ymin=0,ymax=75,axis lines=left,
+  xtick={1,2,3,4},xticklabels={$0.5$,$0.7$,$0.9$,$0.95$},xmin=0.4,xmax=4.6,
+  ytick={0,20,40,60},yticklabels={0\%,20\%,40\%,60\%},tick label style={font=\scriptsize},
+  xlabel={\scriptsize $\rho$},ylabel={\scriptsize type I error},
+  nodes near coords={\pgfmathprintnumber[fixed,precision=0]{\pgfplotspointmeta}\%},
+  nodes near coords style={font=\scriptsize},clip=false]
+  \addplot[fill=fieldc!70,draw=fieldc] coordinates {(1,10) (2,19) (3,49) (4,64)};
+  \draw[dashed,localc,thick] (axis cs:0.4,5)--(axis cs:4.6,5) node[right,font=\scriptsize] {5\%};
+\end{axis}
+\end{tikzpicture}\par
+{\scriptsize\color{black!60}the direction depends on the covariance: with strengths $0.9$ and $-0.9$ the spread shrinks (factor $0.16$), and the test is too strict\par}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Effect 2: the graph moves}
+\begin{columns}[c]
+\column{0.52\textwidth}
+A spillover between sites:
+\[C_i=\beta B_i+\gamma\sum_h w_{ih}A_h+\varepsilon_i\]
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item $A$ at the neighbouring sites acts on $C$ at site $i$
+\item the path runs between sites $\to$ no single row contains it
+\item in the table: $A\not\perp C\mid B$
+\item exact tests still return $A$--$C$: an edge in no site's graph
+\item recalibrating the test cannot remove it
+\end{itemize}
+\column{0.44\textwidth}
+\centering
+\begin{tikzpicture}
+  \node[nd] (A) at (0,2) {$A$}; \node[nd] (B) at (0,1) {$B$}; \node[nd] (C) at (0,0) {$C$};
+  \node[ndf,minimum size=9mm,font=\footnotesize] (WA) at (1.5,1.5) {$WA$};
+  \draw[ar] (A)--(B); \draw[ar] (B)--(C);
+  \draw[ar,fieldc] (WA)--node[right,font=\scriptsize]{$\gamma$}(C);
+  \node[font=\scriptsize,anchor=north] at (0.7,-0.45) {generating};
+  \draw[flow] (2.25,1)--(3.0,1);
+  \node[nd] (A2) at (3.7,2) {$A$}; \node[nd] (B2) at (3.7,1) {$B$}; \node[nd] (C2) at (3.7,0) {$C$};
+  \draw[ed] (A2)--(B2); \draw[ed] (B2)--(C2);
+  \draw[ed,badc,dashed] (A2) to[bend left=45] (C2);
+  \node[font=\scriptsize,anchor=north] at (3.9,-0.45) {learned};
+\end{tikzpicture}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Related work: structure learning with dependent rows}
+\scriptsize
+\renewcommand{\arraystretch}{1.25}
+\centering
+\begin{tabular}{@{}r >{\raggedright\arraybackslash}p{3.1cm} >{\raggedright\arraybackslash}p{4.7cm} >{\raggedright\arraybackslash}p{4.6cm}@{}}
+\toprule
+ & Strategy & What is done & Example works\\
+\midrule
+1 & Correct the test & an effective sample size replaces $n$ in the test & Clifford, Richardson \& H\'emon 1989; Dutilleul 1993\\
+2 & Remove the spatial pattern first & regress each column on location or on spatial eigenvectors; analyse the residuals & Getis \& Griffith 2002; Tiefelsdorf \& Griffith 2007; Flaxman, Neill \& Smola 2015\\
+3 & Model one dependence among rows & one correlation among the rows, shared by all columns, and one graph among the columns & Zhou 2014; Li, Padilla \& Zhou 2024\\
+4 & Use time & series over time; the order in time helps to give the direction & Ebert-Uphoff \& Deng 2012; Runge et al.\ 2019; Tibau et al.\ 2022\\
+5 & Study a stated effect, system or pair & the cause and effect, the equations, or the pair to test are stated in advance & Reich et al.\ 2021; Kelejian \& Prucha 2004; Herrera, Mur \& Ruiz 2016\\
+6 & Model the effects between sites & a column can depend on all columns at the neighbouring sites; what remains inside a site gives a graph & Yang \& Lee 2017; Hermes, van Heerwaarden \& Behrouzi 2025\\
+\bottomrule
+\end{tabular}
+\end{frame}
+
+\begin{frame}{Research gap}
+\scriptsize
+\renewcommand{\arraystretch}{1.0}
+\centering
+\begin{tabular}{@{}r >{\raggedright\arraybackslash}p{3.5cm} >{\raggedright\arraybackslash}p{2.3cm} >{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{3.0cm}@{}}
+\toprule
+ & Strategy & Data needed & Graph over all columns & An effect between sites is\\
+\midrule
+1 & Correct the test & one table & none & not separated\\
+2 & Remove the spatial pattern first & one table & with directions & removed\\
+3 & Model one dependence among rows & one table & with or without directions & not in the model\\
+4 & Use time & observations over time & with directions & in the model\\
+5 & Study a stated effect, system or pair & one table & none learned & in the model, as stated\\
+6 & Model the effects between sites & one table & without directions & estimated, under restrictions\\[2pt]
+ & \textbf{Asked here} & one table & \textbf{with directions, from PC and GES} & \textbf{kept as columns}\\
+\bottomrule
+\end{tabular}\par\vspace{0.4mm}
+\raggedright\footnotesize
+\textbf{Closest:} 2, 3 and 6 return a graph from one table; 2 and 3 lose the effects between sites; 6 gives no directions.\par\vspace{0.5mm}
+\textbf{Not settled:} when columns act across sites, do PC and GES still return the true graph inside a site? When is removing the dependence enough, and when must the removed part be kept?
+\end{frame}
+
+\begin{frame}{Research questions}
+\begin{description}[RQ2]\setlength{\itemsep}{7pt}
+\item[\rql{RQ1}] How does dependence between neighbouring sites change the graph that a structure learner returns?\\
+{\small\color{black!60}$\to$ table $Y$, no filtering; separate a loss of calibration from a moved graph}
+\item[\rql{RQ2}] If the part of each column that its neighbours explain is removed first, when does the learner return the true graph? When it does not, does keeping the removed part as additional columns restore the true graph?\\
+{\small\color{black!60}$\to$ table $L$ (filtering alone), then $\LF$ (both parts kept)}
+\item[\rql{RQ3}] On real data, which relations does the method find, and which of them remain when the settings of the analysis change?\\
+{\small\color{black!60}$\to$ the same tables on Philippine establishment counts; no causal claim}
+\end{description}
+\end{frame}
+
+\startpart{3}{The model}
+
+\begin{frame}{Spatial Durbin model per variable}
+\begin{columns}[T]
+\column{0.5\textwidth}
+One spatial Durbin model per column, by maximum likelihood:
+\[y_j=\rho_jWy_j+X\beta^{x}_j+WX\theta^{x}_j+u_j\]
+\[\fld{f_j}=\rho_jWy_j+WX\theta^{x}_j,\qquad \loc{\ell_j}=y_j-\fld{f_j}\]
+\column{0.46\textwidth}
+\small
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item \fld{field part}: every term that comes from the neighbours; smooth over the map
+\item \loc{local part}: what is left
+\item $y_j=\loc{\ell_j}+\fld{f_j}$ exactly: nothing discarded
+\item at $\rho_j=0$, with no covariates, the field part is empty
+\item the model makes the split; not evidence of two causes
+\end{itemize}
+\end{columns}\smallskip
+\centering
+\begin{tikzpicture}[scale=0.76,transform shape]
+  \node[box,minimum width=9mm] (Y) at (0,0) {$Y$};
+  \node[box,align=center] (S) at (2.5,0) {spatial Durbin\\[-1pt] model per column};
+  \node[box,minimum width=9mm,draw=localc,fill=localc!10] (L) at (5.0,0.55) {$L$};
+  \node[box,minimum width=9mm,draw=fieldc,fill=fieldc!10] (F) at (5.0,-0.55) {$F$};
+  \node[box] (P) at (7.1,0) {PC, GES};
+  \node[box,align=left,font=\scriptsize] (O) at (9.6,0) {graph from $Y$\\ graph from $L$\\ graph from $\LF$};
+  \draw[flow] (Y)--(S); \draw[flow] (S.east)--(L.west); \draw[flow] (S.east)--(F.west);
+  \draw[flow] (L.east)--(P.west); \draw[flow] (F.east)--(P.west); \draw[flow] (P)--(O);
+  \draw[flow,dashed] (Y.south)--++(0,-0.85)-|(P.south);
+\end{tikzpicture}
+\smallnote{$X$: covariates, not columns of $Y$; $\beta^x_j$, $\theta^x_j$: effects of the site's own and of its neighbours' covariates; $u_j$: the shock of this model.}
+\end{frame}
+
+\begin{frame}{Network-based spatial weight matrix}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\footnotesize
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item $W$: row $i$ says how much each other site counts for site $i$; a space cut into regions, one site in each, and a network through them
+\item not adjacency: regions that share a border count for nothing unless the network joins them there
+\item the network: a river through habitat patches, roads and a ferry across water, vessels through tissue
+\item each row that is not empty adds to one, $\sum_h w_{ih}=1$: a weight is a share, not a count
+\item a site the network never reaches has an empty row
+\item straight-line distance gives a different $W$, usually a wrong one
+\end{itemize}
+\column{0.41\textwidth}
+\centering
+\begin{tikzpicture}[scale=0.85,transform shape]
+  \draw[black!35,fill=soft] (0,0) rectangle (1.4,1.4); \draw[black!35,fill=soft] (1.4,0) rectangle (2.8,1.4);
+  \node[nds] (i) at (1.0,0.7) {$i$}; \node[nds] (h) at (1.8,0.7) {$h$};
+  \draw[fieldc,very thick,rounded corners=6pt,-{Stealth[length=2mm]}] (i.north) -- (1.0,2.0) -- (-0.5,2.0) -- (-0.5,-0.7) -- (3.3,-0.7) -- (3.3,2.0) -- (1.8,2.0) -- (h.north);
+  \draw[ink,dashed] (i)--(h);
+  \node[font=\scriptsize,fieldc,anchor=south] at (1.4,2.0) {the route along the network};
+  \node[font=\scriptsize,anchor=north] at (1.4,-0.75) {dashed: not a route};
+\end{tikzpicture}\par\smallskip
+{\scriptsize two regions that touch; the two sites are a step apart on the map and a long way along the network\par}
+\end{columns}
+\end{frame}
+
+\begin{frame}{When is filtering alone enough?}
+\begin{columns}[c]
+\column{0.54\textwidth}
+\small
+\begin{itemize}\setlength{\itemsep}{4pt}
+\item \textbf{filtering alone}: the learner sees the local parts only; the field parts are hidden from it
+\item \textbf{enough}: no field part acts on a local part $\to$ the right graph, with the true filter; with fitted filters the tests are the same to first order
+\item \textbf{not enough}: a field part acts on a local part $\to$ it is hidden, and a false edge can appear: the spillover of Effect 2
+\item \textbf{repair}: keep the field parts as columns, $\LF$; the learner can then hold them fixed; enough in the example, open in general
+\end{itemize}
+\column{0.42\textwidth}
+\centering
+\begin{tikzpicture}
+  \node[ndl] (lA) at (0,1.6) {$\ell_A$}; \node[ndl] (lB) at (1.6,1.6) {$\ell_B$}; \node[ndl] (lC) at (3.2,1.6) {$\ell_C$};
+  \node[ndf] (fA) at (0,0) {$f_A$}; \node[ndf] (fB) at (1.6,0) {$f_B$}; \node[ndf] (fC) at (3.2,0) {$f_C$};
+  \draw[ar] (lA)--node[above,font=\scriptsize]{$\beta$}(lB); \draw[ar] (lB)--node[above,font=\scriptsize]{$\beta$}(lC);
+  \foreach \j in {A,B,C} \draw[ar,black!40,dashed] (l\j)--(f\j);
+  \draw[ar,fieldc,very thick] (fA)--node[pos=0.72,below right=-2pt,font=\scriptsize]{$\gamma$}(lC);
+\end{tikzpicture}\par\smallskip
+{\scriptsize blue: local parts, seen by the learner; orange: field parts, hidden by filtering alone. The field part of $A$ acts on the local part of $C$.\par}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Three cases}
+\centering\small
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.7cm} >{\centering\arraybackslash}p{2.3cm} >{\centering\arraybackslash}p{2.4cm} >{\raggedright\arraybackslash}p{3.9cm}@{}}
+\toprule
+ & a field part acts on a local part & spatial strength & expected\\
+\midrule
+Case 1: one spatial strength & no & same for all columns & graph intact; calibration fails\\
+Case 2: a strength per column & no & one per column & moves in $Y$; $L$ restores it\\
+Case 3: a field part acts on a local part & yes & either & moves in $Y$ and $L$; $\LF$?\\
+\bottomrule
+\end{tabular}\par\bigskip
+\raggedright\small
+\begin{itemize}
+\item the three cases organise every simulation cell and every draft calculation (appendix)
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Graph recovery from three input tables}
+\small
+Running example: chain $A\to B\to C$, $\beta=0.8$, $30\times30$ grid; strengths $0.9$ (cases 1 and 3) or $0.95$, $0.5$, $0.9$ (case 2); $\gamma=0.8$ in case 3; PC, Fisher's $z$ at 5\%; exact filters; 1,000 data sets per case\par\medskip
+\centering\footnotesize
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}l c c c@{}}
+\toprule
+Case & $Y$, original & $L$, local parts & $\LF$, both parts\\
+\midrule
+1: one strength for all columns & tests fail: 51.1\% & \loc{right}: 94.9\% & \loc{right}: 97.8\%\\
+2: a strength per column & \fld{graph moves}: 9.8\% & \loc{right}: 95.1\% & \loc{right}: 97.4\%\\
+3: the field part of $A$ acts on $C$ & \fld{graph moves}: 0.0\% & \fld{false edge}: 0.0\% & \loc{right}: 97.8\%\\
+\bottomrule
+\end{tabular}\par\medskip
+\raggedright
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item share of data sets returning the true skeleton $A-B-C$; only edges compared; at most 3 columns held fixed on $\LF$
+\item the presentation runs the same simulation live; here it is run with a fixed seed
+\item synthetic: the true filter is known; the real case has estimated filters, 72 columns and no known truth
+\end{itemize}
+\end{frame}
+
+\startpart{4}{Plan}
+
+\begin{frame}{Research design: proofs, simulations, real data}
+\centering
+\begin{tikzpicture}[node distance=9mm, ws/.style={box,text width=31mm,minimum height=16mm}]
+  \node[ws] (p) {\textbf{Proofs}\\ RQ1, RQ2\\ {\scriptsize population, oracle}};
+  \node[ws,right=of p] (s) {\textbf{Simulations}\\ RQ1, RQ2\\ {\scriptsize known graphs}};
+  \node[ws,right=of s] (a) {\textbf{Real data}\\ RQ3\\ {\scriptsize truth unknown}};
+  \draw[flow] (p)--(s); \draw[flow] (s)--(a);
+\end{tikzpicture}\par\medskip
+\raggedright
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item proofs: how spatial dependence changes the covariance of the table, and when the learner still returns the true graph; PC and GES read the table only through its covariance, so one result covers both
+\item simulations: sites from a known graph; how often each table returns it; the three cases at three levels; predictions, seeds, replication counts and failure rules fixed before the first run
+\item real data: establishment counts by town; the relations that pass four checks; the true graph is unknown, so no causal claim
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Questions, methods, expected results}
+\scriptsize
+\renewcommand{\arraystretch}{1.3}
+\centering
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.0cm} >{\raggedright\arraybackslash}p{2.8cm} >{\raggedright\arraybackslash}p{3.4cm} >{\raggedright\arraybackslash}p{4.2cm}@{}}
+\toprule
+ & Question & Method & Expected result\\
+\midrule
+\rql{RQ1}\newline $Y$, original columns & What does dependence between sites do to the graph a learner returns? & A proof on the covariance, with one more step for PC and one for the BIC score of GES. Simulation. & Dependent rows: tests and scores generally not calibrated; in case 1, too many edges. Cases 2 and 3: the graph itself can change.\\
+\rql{RQ2}, first half\newline $L$, local parts only & When is filtering alone enough? & A proposition. A counterexample. Simulation. & Enough when no field part acts on a local part. When one does, a false edge can appear.\\
+\rql{RQ2}, second half\newline $\LF$, both parts & When it is not, do the field parts repair it? & An attempted proposition. Simulation. Open: it may end as a stated limit. & Hypothesis: the edges between the local parts are right in all three cases.\\
+\rql{RQ3}\newline a real table & Which relations appear, and which remain when the settings change? & Five graphs on one real table: PC and GES on $Y$ and on $L$, GES on $\LF$. Four checks. & The relations that pass every check, how often each appears, and the cost of running it. No causal claim.\\
+\bottomrule
+\end{tabular}
+\end{frame}
+
+\begin{frame}{Theoretical analysis: covariance under spatial dependence}
+\small
+\begin{itemize}\setlength{\itemsep}{4pt}
+\item \textbf{both learners}: PC and GES read the table only through its covariance, PC in its tests and GES in its BIC score; one analysis covers both
+\item \textbf{case 1}: one strength for all columns; the covariance at each site is the covariance the graph implies times one positive number, $\Sigma_i=c_i\,\SigG$; no partial correlation changes, so the graph is intact; the tests and scores keep too many edges
+\item \textbf{case 2}: a strength per column; no single multiplier, so a zero partial correlation can become non-zero: a false edge in $Y$; filtering alone is enough
+\item \textbf{case 3}: a field part acts on a local part; a false edge in $Y$ and in $L$, shown by a counterexample; at one value of the action the false edge in $L$ becomes a false collider
+\item \textbf{open}: whether $\LF$ always returns the true graph between the local parts; stated for the skeleton, the edges without their directions
+\end{itemize}
+\smallnote{The draft calculations behind each line are in the appendix: Propositions 1--3, Examples 1--2, Attempted proposition 1.}
+\end{frame}
+
+\begin{frame}{Simulation study: design and predictions}
+\centering
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}l ccc ccc@{}}
+\toprule
+ & \multicolumn{3}{c}{PC} & \multicolumn{3}{c}{GES} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+ & $Y$ & $L$ & $\LF$ & $Y$ & $L$ & $\LF$\\
+\midrule
+Case 1 & tests fail & \loc{right} & \loc{right} & scores fail & \loc{right} & \loc{right}\\
+Case 2 & \fld{moves} & \loc{right} & \loc{right} & \fld{moves} & \loc{right} & \loc{right}\\
+Case 3 & \fld{moves} & \fld{false edge} & \loc{right}$^{*}$ & \fld{moves} & \fld{false edge} & \loc{right}$^{*}$\\
+\bottomrule
+\end{tabular}\par\medskip
+\raggedright\footnotesize
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item one prediction per cell, fixed before the first run; contradicted predictions reported, not revised
+\item three levels: population (exact pooled matrices) $\to$ exact filters $\to$ estimated filters
+\item graphs: chain, fork, collider, 4 columns, random 10 and 20; $\rho\in\{0.3,0.6,0.9\}$; 400--1,600 sites
+\item replications fixed before the first run, guided by $N=625$ data sets per cell (standard error at most 0.02);\enspace $^{*}$expected, proof open
+\item calibration: rejections on true zeros $(j,k,S)$ fixed in advance, tested outside the search
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Empirical application: pipeline}
+\begin{columns}[T]
+\column{0.54\textwidth}
+\footnotesize
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item locked first: data year, unit list, transform; the unit count from the records
+\item step 1: road-and-ferry distance; weight $1/$distance inside a band; rows scaled to one
+\item step 2: one spatial Durbin model per column at each candidate radius; best BIC kept
+\item step 3: each column split into its field part and its local part
+\item step 4: PC and GES on $Y$ and on $L$, GES on $\LF$: five graphs; log population enters each graph as a context node, with no arrows into it
+\item step 5: four checks: band radii, PC against GES, learner settings, aggregation
+\end{itemize}
+\column{0.42\textwidth}
+\centering
+\begin{tikzpicture}[node distance=3mm, st/.style={box,text width=36mm,font=\scriptsize}]
+  \node[st] (a) {$W$ from road-and-ferry distance};
+  \node[st,below=of a] (b) {one spatial Durbin model per column};
+  \node[st,below=of b] (c) {five graphs: PC, GES on $Y$, $L$; GES on $\LF$};
+  \node[st,below=of c] (d) {four checks: radius, PC against GES, settings, aggregation};
+  \draw[flow] (a)--(b); \draw[flow] (b)--(c); \draw[flow] (c)--(d);
+\end{tikzpicture}\par\smallskip
+{\scriptsize reported: associations that survive every check at their own resolution; 18, 36 and 72 columns compared through a fixed mapping; completed, restricted and failed searches; no causal claim\par}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Empirical data: establishment counts by town}
+\begin{columns}[T]
+\column{0.58\textwidth}
+\footnotesize
+\begin{itemize}\setlength{\itemsep}{3pt}
+\item source: Philippine Statistics Authority, List of Establishments; every city and municipality
+\item rows: towns, about 1,600; the count is taken from the matched records
+\item columns: 18 industry sections $\times$ 4 size classes $=72$
+\item covariates: log population and log land area, in every per-column model
+\item connection: road-and-ferry distance, not straight-line distance; islands, unreachable pairs, disconnected components
+\item transform: $\log(1+\text{count})$, with its limits stated
+\item why here: the geography is hard, so feasibility is a real question
+\end{itemize}
+\column{0.38\textwidth}
+\centering
+\[Y\in\mathbb R^{n\times p}\]
+\[n\approx1600,\quad p=72\]
+\smallnote{No true graph is known for these columns. Nothing in this workstream validates the method.}
+\smallnote{Data assembled; code done (\texttt{net-distance-ph}, \texttt{sfsl}).}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Empirical spatial weights: road-and-ferry distance}
+\[w_{ih}\propto\frac{\mathbf 1\{0<d_{ih}\le d_{\max}\}}{d_{ih}}\quad(i\neq h),\qquad \textstyle\sum_h w_{ih}=1\ \text{for every row that is not empty}\]
+\small
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item $d_{ih}$: the shortest route on the road-and-ferry network, in kilometres; a ferry kilometre counts the same as a road kilometre
+\item a town inside the band is a neighbour, with weight in proportion to $1/$distance; a town is not its own neighbour
+\item a town with no other town inside the band has an empty row, and its field part is zero
+\item band radius $d_{\max}$: chosen per column, the candidate radius whose model has the best BIC
+\item the radius is a modelling choice, so RQ3 repeats the graphs with every radius one step shorter, one step longer, and with one common radius for all columns
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Expected contributions and limitations}
+\centering
+\begin{tikzpicture}[node distance=4mm, qst/.style={box,text width=52mm,minimum height=9mm,font=\small}, ans/.style={box,text width=50mm,minimum height=9mm,font=\small,fill=white,align=flush left}]
+\node[qst] (q1) {dependence moves only the tests};
+\node[qst,below=of q1] (q2) {the graph moves; no field part acts on a local part};
+\node[qst,below=of q2] (q3) {a field part acts on a local part};
+\node[ans,right=12mm of q1] (a1) {recalibrate the tests};
+\node[ans,right=12mm of q2] (a2) {the local parts may be enough};
+\node[ans,right=12mm of q3] (a3) {keep the field parts too; whether that is enough is open};
+\draw[flow] (q1)--(a1); \draw[flow] (q2)--(a2); \draw[flow] (q3)--(a3);
+\end{tikzpicture}\par\medskip
+\raggedright\small
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item a conditional guide, not a recommendation to filter; also a formal separation of the two effects, a simulation study with predictions fixed in advance, and \texttt{sfsl}, \texttt{net-distance-ph}
+\item the data can show: the method runs on a fragmented geography; how much dependence the filter removes; which dependencies survive every check
+\item they cannot show: that the learned graph is the true one; supplier and buyer links stay a hypothesis (limitations: backup)
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Work plan, August to mid-December 2026}
+\centering
+\begin{tikzpicture}[x=1.45cm,y=0.405cm]
+  \foreach \m [count=\k from 0] in {Aug,Sep,Oct,Nov,Dec} \node[font=\scriptsize,text=black!60] at (\k+0.5,0.75) {\m};
+  \draw[black!20] (0,0.35)--(5,0.35);
+  \foreach [count=\k] \t/\a/\b/\s in {%
+      {literature; definitions}/0/2/p,
+      {assemble the data}/0/3/d,
+      {code: net-distance-ph, sfsl}/0/4/d,
+      {proofs, RQ1}/1/4.45/p,
+      {proofs, RQ2}/1/4.45/p,
+      {fix predictions and rules}/3/4/r,
+      {simulations}/3/4.45/p,
+      {application}/4/4.45/r,
+      {writing; defence}/3/4.45/p} {
+    \node[font=\scriptsize,anchor=east] at (-0.1,-\k+0.5) {\t};
+    \if\s d \fill[donec!80] (\a,-\k+0.15) rectangle (\b,-\k+0.85);
+            \node[font=\scriptsize\bfseries,text=donec,anchor=west] at (5.05,-\k+0.5) {done};\fi
+    \if\s p \fill[sclmid!55] (\a,-\k+0.15) rectangle (\b,-\k+0.85);
+            \node[font=\scriptsize,text=sclnavy,anchor=west] at (5.05,-\k+0.5) {partly done};\fi
+    \if\s r \draw[sclmid,thick] (\a,-\k+0.15) rectangle (\b,-\k+0.85);
+            \node[font=\scriptsize,text=black!60,anchor=west] at (5.05,-\k+0.5) {remaining};\fi}
+  \draw[badc,thick,dashed] (4,0.45)--(4,-9.1) node[anchor=north east,font=\scriptsize,text=badc,inner sep=1pt] {now (1 Dec)};
+  \draw[ink,thick] (4.45,0.45)--(4.45,-9.1) node[anchor=north west,font=\scriptsize,inner sep=1pt] {defence};
+\end{tikzpicture}\par\smallskip
+\raggedright\small
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item done: data assembly; code (\texttt{net-distance-ph}, \texttt{sfsl})
+\item partly done: Proposition 1, Lemma 1, Proposition 3 (i)--(ii) and Example 2 proved; Example 1 computed; Propositions 2 and 3 (iii) to first order; joint-table argument drafted; ring simulations; literature; this proposal
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Statement on AI assistance}
+\begin{itemize}\setlength{\itemsep}{7pt}
+\item \textbf{models}: Claude Opus 5.5 and Claude Fable 5.2, by Anthropic; \mbox{GPT-6.2} Astra and \mbox{GPT-6.2} Sol, by OpenAI
+\item \textbf{used for}: coding, writing drafts, and algebraic derivations
+\item \textbf{the author's own}: the conceptualization of the research and of its questions; its direction, including the choice of model, methods, data and application; the orchestration of the work, including the tasks given to the AI models and the decisions on what to keep from their output; the final writing; and the decisions on what this proposal claims and what it leaves open
+\item \textbf{responsibility}: the author is responsible for the whole content of this proposal, including any errors
+\end{itemize}
+\end{frame}
+
+\startpart{5}{Appendix}
+
+\begin{frame}{Draft calculations: status and open questions}
+\begin{columns}[T]
+\column{0.52\textwidth}
+\footnotesize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}l >{\raggedright\arraybackslash}p{2.1cm}@{}}
+\toprule
+Result & Status\\
+\midrule
+Proposition 1: case 1 graph intact & proved\\
+Proposition 2: calibration factor & first order\\
+Example 1: case 2 & computed\\
+Proposition 3: $\Gamma=0$ & (i), (ii) proved; (iii) first order\\
+Example 2: case 3 & proved\\
+Attempted proposition: $\LF$ & drafted\\
+\bottomrule
+\end{tabular}
+\column{0.45\textwidth}
+\small
+\textbf{Open}
+\begin{enumerate}\setlength{\itemsep}{2pt}
+\item is acyclicity of $\Gs$ needed? (feedback through field parts)
+\item GES on $\LF$: not generated by a DAG over its columns
+\item which directions survive in $\LF$
+\item estimated filters when $\Gamma\neq0$: misspecified; $\LF$ does not repair them
+\item finite-sample calibration on $\hat L$ (first order settled when $\Gamma=0$) and on $\LF$
+\end{enumerate}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Generating model}
+\begin{columns}[c]
+\column{0.53\textwidth}
+\begin{block}{Definition 1}
+\vspace{-3mm}
+\begin{align*}
+y_j&=\rho_jWy_j+\loc{\ell_j},\qquad \fld{f_j}=\rho_jWy_j\\
+\loc{\ell_j}&=\sum_{k\neq j}\beta_{jk}\,\loc{\ell_k}+\sum_{k\neq j}\gamma_{jk}\,\fld{f_k}+\varepsilon_j
+\end{align*}
+\end{block}
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item local parts follow $\G$ inside every site: $\beta_{jk}\neq0$ iff $k\to j$
+\item field part: $\rho_j\times$ neighbours' average of the same column
+\item $\gamma_{jk}$: field part of $k$ acting on local part of $j$ (a spillover)
+\item target: skeleton of $\G$; CPDAG for directions
+\end{itemize}
+\column{0.44\textwidth}
+\centering
+\begin{tikzpicture}
+  \node[ndl] (lA) at (0,1.6) {$\ell_A$}; \node[ndl] (lB) at (1.6,1.6) {$\ell_B$}; \node[ndl] (lC) at (3.2,1.6) {$\ell_C$};
+  \node[ndf] (fA) at (0,0) {$f_A$}; \node[ndf] (fB) at (1.6,0) {$f_B$}; \node[ndf] (fC) at (3.2,0) {$f_C$};
+  \draw[ar] (lA)--node[above,font=\scriptsize]{$\beta$}(lB); \draw[ar] (lB)--node[above,font=\scriptsize]{$\beta$}(lC);
+  \foreach \j in {A,B,C} \draw[ar,black!40,dashed] (l\j)--(f\j);
+  \draw[ar,fieldc,very thick] (fA)--node[pos=0.72,below right=-2pt,font=\scriptsize]{$\gamma$}(lC);
+\end{tikzpicture}\par\smallskip
+{\scriptsize dashed: each local part reaches its own field part through the neighbours\par
+running example: $A\to B\to C$, $\beta=\gamma=0.8$, $30\times30$ grid\par}
+\end{columns}
+\end{frame}
+
+\begin{frame}{The same model as a spatial Durbin system}
+\begin{block}{Lemma 1}
+\begin{enumerate}\setlength{\itemsep}{3pt}
+\item $\displaystyle y_j=\rho_jWy_j+\sum_{k\neq j}\beta_{jk}\,y_k+\sum_{k\neq j}\theta_{jk}\,Wy_k+\varepsilon_j,\qquad \theta_{jk}=\rho_k(\gamma_{jk}-\beta_{jk})$
+\item $\Gamma=0\iff\theta_{jk}=-\rho_k\beta_{jk}$ for all $j\neq k$ \quad (common-factor restriction)
+\item $Y=WY\Pi^{\top}+E^{*}$, \ $\Pi^{\top}=R+R\,\Gamma^{\top}(I-B^{\top})^{-1}$; \ $\Pi$ diagonal $\iff\Gamma=0$
+\end{enumerate}
+\end{block}
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item (i) same model, written as a spatial Durbin system with the other columns as regressors
+\item (ii) no spillover $\iff$ the parent's neighbour term cancels its own spatial share
+\item (iii) one multivariate spatial autoregression (Yang and Lee 2017; Hermes et al.\ 2025); rows of $E^{*}$ have covariance $\SigG$ in all three cases $\to$ the full $\Pi$ would also give the target; the thesis studies the per-column route ($\Pi$ diagonal)
+\end{itemize}
+\smallnote{$B=[\beta_{jk}]$, $\Gamma=[\gamma_{jk}]$, $R=\diag(\rho_1,\dots,\rho_p)$. In (ii), $\gamma_{jk}=0$ when $\rho_k=0$: a zero field part acts on nothing. In (iii), every $\rho_j\neq0$.}
+\end{frame}
+
+\begin{frame}{What a learner reads}
+Pooled second-moment matrix of a table $T\in\{Y,L,\LF\}$:
+\[M_T=\tfrac1n\E\bigl[T^{\top}T\bigr]\]
+\begin{block}{Definition 5 (two effects)}
+\small
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item \textbf{the graph moves:} zero partial correlations of $M_T\neq$ those of $\SigG$ (skeleton, or only directions)
+\item \textbf{the calibration fails:} under a zero of $M_T$, the null law of the test or score is wrong
+\end{itemize}
+\end{block}
+\small
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item $M_T$: average over sites of each site's covariance; what the learner sees as $n$ grows
+\item oracle learner: reads the zeros of $\mathcal N(0,M_T)$, a Gaussian proxy, not those of a site chosen at random
+\item graph moves $\to$ structural; calibration fails $\to$ statistical; the two can occur together
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Case 1: the graph does not move}
+\begin{block}{Proposition 1 \ ($\Gamma=0$, $\rho_j=\rho$; \ $C=\Phi\Phi^{\top}$, $\Phi=(I-\rho W)^{-1}$)}
+\begin{enumerate}\setlength{\itemsep}{2pt}
+\item $\Sigma_i=c_i\,\SigG$, \ $c_i=C_{ii}>0$
+\item $M_Y=\bar c\,\SigG$, \ $\bar c=\tr(C)/n$
+\item every partial correlation of $M_Y$ equals that of $\SigG$
+\item log-likelihood of every DAG shifts by $-\tfrac{np}{2}\log\bar c$: BIC ranking unchanged
+\end{enumerate}
+\end{block}
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item each site: the same $\SigG$, scaled by $c_i$ $\to$ scaling changes no partial correlation
+\item $\to$ oracle PC and GES return the CPDAG of $\G$
+\item $\to$ in case 1 only the calibration fails (next slide)
+\end{itemize}
+\status{proved. Grid, $\rho=0.9$: $\bar c=4.31$; $c_i\in[3.93,\,7.22]$.}
+\end{frame}
+
+\begin{frame}{Case 1: calibration fails by a computable factor}
+\begin{block}{Proposition 2 \ (first order, $r_{jk\mid S}=0$ in $\SigG$)}
+\[\Var(\hat r_{jk\mid S})\approx\frac{\tr(C^2)}{\tr(C)^2},\qquad n_{\mathrm{eff}}=\frac{\tr(C)^2}{\tr(C^2)}\]
+\end{block}
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item variance multiplied by $n/n_{\mathrm{eff}}\ge1$ (Cauchy--Schwarz), the same factor for every test
+\item grid, $\rho=0.9$: $n_{\mathrm{eff}}\approx109$; a 5\% test rejects a true zero 49\% of the time
+\item BIC adds a spurious edge with probability $\approx0.36$ instead of $\approx0.01$ $\to$ GES adds edges too
+\item BIC is still consistent, slowly: $0.29$ at 10,000 sites, $0.19$ at $10^6$; a fixed-level PC test does not improve
+\item $\to$ case 1 needs recalibration, not filtering
+\end{itemize}
+\status{first-order derivation; remainder terms to be bounded.}
+\end{frame}
+
+\begin{frame}{Case 2: the graph moves in $Y$, not in $L$}
+\begin{block}{Example 1 \ ($\Gamma=0$; \ $\Phi_j=(I-\rho_jW)^{-1}$)}
+\[M_Y=\SigG\circ K,\qquad K_{jk}=\tfrac1n\tr(\Phi_j^{\top}\Phi_k)\]
+Chain $A\to B\to C$: \quad $\Cov_{M_Y}(A,C\mid B)=[\SigG]_{AC}\Bigl(K_{AC}-\dfrac{K_{AB}K_{BC}}{K_{BB}}\Bigr)$
+\end{block}
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item each column spread over the map by its own $\Phi_j$ $\to$ entrywise factor $K$
+\item a zero of $\SigG$ survives only if $\rho_B=\rho_A$ or $\rho_B=\rho_C$
+\item $\rho=(0.95,0.5,0.9)$: $r_{AC\mid B}=0.213$ in $M_Y$ $\to$ false edge $A$--$C$; exactly $0$ in $M_L$
+\item $\to$ in case 2, filtering restores the graph
+\end{itemize}
+\end{frame}
+
+\begin{frame}{$\Gamma=0$: filtering alone is enough}
+\begin{block}{Proposition 3 \ ($\Gamma=0$, any $\rho_j$)}
+\begin{enumerate}\setlength{\itemsep}{2pt}
+\item exact filters: rows of $L$ independent draws from $\mathcal N(0,\SigG)$, so $M_L=\SigG$
+\item each $y_j$ is a SAR process: per-column model correct, $\hat\rho_j$ consistent
+\item estimated filters: $\hat\ell_j-\ell_j=-(\hat\rho_j-\rho_j)\,Wy_j$; to first order only a rescaling:\\ $S_{\hat L}=D_nS_LD_n+O_p(n^{-1})$, \ $D_n=\diag\bigl(1-(\hat\rho_j-\rho_j)\,a_j\bigr)$, \ $a_j=\tfrac1n\tr(W\Phi_j)$
+\end{enumerate}
+\end{block}
+\begin{itemize}\setlength{\itemsep}{2pt}
+\item no spillover $\to$ local parts behave like independent rows with covariance $\SigG$
+\item $\to$ the usual guarantees of PC and GES apply to $L$
+\item a rescaling changes no partial correlation $\to$ tests on $\hat L$ keep the null law of tests on $L$, to first order
+\item simulation, 900 sites: 5.2\% rejections on $L$, 5.3\% on $\hat L$; the same decision in 99.7\% of data sets
+\end{itemize}
+\status{(i), (ii) proved; (iii) first order, remainder to be bounded.}
+\end{frame}
+
+\begin{frame}{Case 3: a false edge in $Y$ and $L$, none in $\LF$}
+\begin{columns}[T]
+\column{0.58\textwidth}
+\begin{block}{Example 2 \ ($A\to B\to C$; $f_A$ acts on $\ell_C$ with $\gamma$)}
+\[\Cov_{M_L}(\ell_A,\ell_C\mid\ell_B)=\gamma\,\kappa_A\,\frac{\sigma_B^2}{\beta^2\sigma_A^2+\sigma_B^2}\]
+\[\kappa_A=\tfrac{\sigma_A^2}{n}\tr\bigl(\rho_AW(I-\rho_AW)^{-1}\bigr)>0\]
+In $M_{\LF}$: \ $\ell_A\perp\ell_C\mid\{\ell_B,f_A\}$.
+\end{block}
+\column{0.38\textwidth}
+\centering
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}l r@{}}
+\toprule
+\multicolumn{2}{@{}l}{grid, $\rho=0.9$, $\beta=\gamma=0.8$}\\
+\midrule
+$r_{AC\mid B}$ in $M_Y$ & 0.710\\
+$r_{AC\mid B}$ in $M_L$ & 0.196\\
+$r_{AC\mid B,f_A}$ in $M_{\LF}$ & 0\\
+\bottomrule
+\end{tabular}
+\end{columns}
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item filtering hides $f_A$ $\to$ the $A$--$C$ dependence stays in $L$: false edge
+\item one exception, $\gamma=-\beta'\beta\sigma_A^2/\kappa_A$ ($-1.31$ here): $A\perp C$ in $L$, and PC orients a false collider $A\to B\leftarrow C$
+\item keeping $F$: hold $f_A$ fixed $\to$ $A$ and $C$ separated
+\item $\to$ filtering alone is not always enough
+\end{itemize}
+\status{proved for the example.}
+\end{frame}
+
+\begin{frame}{The condition $\Gamma=0$ is sufficient, not necessary}
+\begin{columns}[c]
+\column{0.5\textwidth}
+Ring, $A\to B\to C$, $\beta=1$, $\rho_j=0.6$; field part of a parent acts on its child:\par\medskip
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}l c c@{}}
+\toprule
+acts on & $r_{AC\mid B}$ in $M_L$ & in $M_Y$\\
+\midrule
+one edge only & $0$ & \\
+both edges & $-0.096$ & $-0.131$\\
+\bottomrule
+\end{tabular}
+\column{0.46\textwidth}
+\centering
+\begin{tikzpicture}
+  \node[ndl] (lA) at (0,1.5) {$\ell_A$}; \node[ndl] (lB) at (1.5,1.5) {$\ell_B$}; \node[ndl] (lC) at (3,1.5) {$\ell_C$};
+  \node[ndf] (fA) at (0,0) {$f_A$}; \node[ndf] (fB) at (1.5,0) {$f_B$};
+  \draw[ar] (lA)--(lB); \draw[ar] (lB)--(lC);
+  \draw[ar,black!40,dashed] (lA)--(fA); \draw[ar,black!40,dashed] (lB)--(fB);
+  \draw[ar,fieldc,very thick] (fA)--(lB); \draw[ar,fieldc,very thick] (fB)--(lC);
+\end{tikzpicture}
+\end{columns}\medskip
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item a spillover does not always leave a false edge
+\item one edge: what arrives in $\ell_C$ passes through $\ell_B$, which is held fixed
+\item both edges: $\ell_A$ travels to the neighbours and back into $\ell_C$, around $\ell_B$
+\item candidate rule for RQ2: a false edge needs such a path around the separating local parts
+\end{itemize}
+\end{frame}
+
+\begin{frame}{The joint table $\LF$}
+\begin{block}{Attempted proposition \ ($\Gs$ acyclic, exact filters)}
+\[S_j=\{\ell_k:k\in\pa_{\G}(j)\}\cup\{f_k:\gamma_{jk}\neq0\}\]
+\begin{enumerate}\setlength{\itemsep}{2pt}
+\item $\ell_j\perp\ell_m,f_m\mid S_j$ in $M_{\LF}$ for every non-descendant $m$ of $j$ in $\Gs$
+\item every non-adjacent pair of $\G$ has a separating set in $\LF$
+\item with a dependence condition, oracle PC on $\LF$ returns the skeleton of $\G$
+\end{enumerate}
+\end{block}
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item $S_j$: what acts directly on $\ell_j$: its local parents and the field parts acting on it
+\item $\to$ the skeleton among the local parts is recoverable from $\LF$
+\item not claimed: the rest of the joint graph (local--field, field--field edges)
+\end{itemize}
+\status{argument drafted for (i), (ii); the condition in (iii) is assumed.}
+\end{frame}
+
+\begin{frame}{Evidence in samples so far}
+\centering
+{\small Ring example, Fisher's $z$ at 5\%, 2,000 sites: share of data sets returning the true chain\par}\medskip
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}l c c c@{}}
+\toprule
+ & $Y$ & $L$ & $\LF$\\
+\midrule
+no field action (case 1), exact filters & 81.5\% & 95.0\% & 97.5\%\\
+no field action (case 1), estimated filters & & 95.0\% & 96.5\%\\
+field actions on both edges, exact filters & 0.0\% & 1.0\% & 96.5\%\\
+field actions on both edges, estimated filters & & 24.5\% & 87.5\%\\
+\bottomrule
+\end{tabular}\par\medskip
+\raggedright
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item case 1: $Y$ below the 95\% benchmark $\to$ tests fail; $L$ at the benchmark
+\item no field action: estimated filters keep $L$ at 95.0\% $\to$ Proposition 3 (iii)
+\item both edges: $L$ almost never right; $\LF$ recovers the chain
+\item with field actions the per-column models are misspecified, yet $\LF$ still at 87.5\%
+\item one example: it illustrates the predictions; it does not test them
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Backup: what the thesis needs at minimum}
+\begin{itemize}\setlength{\itemsep}{6pt}
+\item \textbf{essential}: the definitions, Propositions 1--3 and Examples 1--2 with full proofs, and the simulation study at the population and exact-filter levels
+\item \textbf{major extension}: estimated filters, and two comparison methods: PC on $Y$ with a corrected test (strategy 1), and one common decorrelation of all columns (strategy 3)
+\item \textbf{optional}: a complete proof of the attempted proposition, or its stated limit
+\item \textbf{demonstration}: the Philippine application, limited to feasibility, stability and hypotheses
+\item if a step fails, a stated limit is a result: a counterexample states the limit of the attempted proposition; if the searches on the 145-node joint table do not finish, the restriction is declared, and the application runs on 18 and 36 columns
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Backup: the closest works}
+\small
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}l >{\raggedright\arraybackslash}p{4.4cm} >{\raggedright\arraybackslash}p{4.8cm}@{}}
+\toprule
+ & Model of the dependence & This thesis differs by\\
+\midrule
+Flaxman et al.\ (2015) & Gaussian process per variable; PC on residuals & keeps the removed part as columns\\
+Li et al.\ (2024) & one row correlation for all columns & a strength per column; effects across sites\\
+Hermes et al.\ (2025) & every column at the neighbouring sites; undirected graph & directed target via PC and GES; one $\rho_j$ per column\\
+\bottomrule
+\end{tabular}\par\medskip
+\smallnote{Lemma 1 (iii): with the full $\Pi$, the innovations $Y-WY\Pi^{\top}$ have covariance $\SigG$ in all three cases. The thesis studies the per-column route: $\Pi$ has $p^2$ entries (5,184 for 72 columns) and needs identification conditions.}
+\end{frame}
+
+\begin{frame}{Backup: limitations}
+\begin{itemize}\setlength{\itemsep}{4pt}
+\item linear Gaussian model; $\log(1+\text{count})$ is an approximation
+\item $W$ taken as known; in the application it is a modelling choice
+\item one graph for all sites; no hidden common causes inside a site
+\item towns are administrative units: aggregation matters
+\item estimated filters: misspecified for a column that receives a field action ($\Gamma\neq0$)
+\end{itemize}
+\end{frame}
+
+\end{document}
