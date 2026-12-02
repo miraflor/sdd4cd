@@ -21,4 +21,4 @@ Checks (need numpy; the last two also need scipy). Run them from inside checks/,
   python3 review_checks.py       # values added in the December 2026 revision: Example 2 at the cancelling gamma,
                                  # centred kappa_A, the variance factor for opposite strengths, the BIC null-edge chance
   python3 estimated_filter_check.py   # simulation for Proposition 3(iii); needs scipy; about one minute
-  python3 illustrative_sim.py    # the illustrative simulation of Section 4.7 (Table 4); needs scipy; seconds
+  python3 illustrative_sim.py    # the illustrative simulation of Section 4.4 (Table 4); needs scipy; seconds
