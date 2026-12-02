@@ -79,6 +79,13 @@ header.top{position:fixed;top:0;left:0;right:0;z-index:60;height:var(--hh);
   background:color-mix(in srgb,var(--paper) 92%,transparent);
   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule)}
 header.top .wrap{height:100%;display:flex;align-items:center;gap:16px}
+/* SDD4CD header mark: out of flow, in the existing left gutter. */
+header.top .wrap{position:relative}
+header.top .wrap::before{content:"";position:absolute;top:50%;left:calc(var(--gutter) - 32px);
+  width:28px;height:28px;transform:translateY(-50%);pointer-events:none;
+  background:url("favicon-light.svg") center/contain no-repeat}
+:root[data-theme="dark"] header.top .wrap::before{background-image:url("favicon-dark.svg")}
+@media (max-width:600px){header.top .wrap::before{left:calc(var(--gutter) - 25px);width:22px;height:22px}}
 .brand{font-family:var(--font-head);font-weight:600;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand span{color:var(--muted);font-weight:500}
 nav.toc{display:flex;gap:15px;font-family:var(--font-head);font-size:.9rem}
